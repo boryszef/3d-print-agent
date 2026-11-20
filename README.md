@@ -1,9 +1,10 @@
 # print-agent
 
-print-agent is an interactive Claude agent that designs 3D-printable models with
-[build123d](https://github.com/gumyr/build123d).
+print-agent is a local MCP server that lets Claude Code design 3D-printable models with
+[build123d](https://github.com/gumyr/build123d). Claude Code runs the conversation, so a Claude Pro
+plan is enough. You don't need an API key.
 
-> Status: scaffold only. `print-agent chat` does nothing useful yet. See
+> Status: skeleton. The only tool so far is `echo`, a connection check. See
 > [docs/requirements.md](docs/requirements.md) for the plan.
 
 ## Setup
@@ -13,20 +14,21 @@ uv sync
 uv run pre-commit install
 ```
 
-### Authentication
+## Using it from Claude Code
 
-The Anthropic SDK finds credentials on its own. Use any of these:
-- export `ANTHROPIC_API_KEY`;
-- copy `.env.example` to `.env`, fill in the key and run commands with
-  `uv run --env-file .env print-agent ...`;
-- run `ant auth login`, which needs Anthropic's `ant` CLI rather than Apache Ant.
-
-## Usage
+The repo includes a `.mcp.json` that registers the server for this project. Start Claude Code in
+the repo root. On first use it asks you to approve the `print-agent` server.
 
 ```bash
-uv run print-agent chat [--model claude-opus-5-5] [--out output/]
-uv run print-agent -v chat   # debug logging
-uv run print-agent echo "hello, world!"   # check that the Claude API works
+claude mcp list        # print-agent should show as connected
+```
+
+Then ask Claude something like: *"Use the print-agent echo tool with 'hello, world!'"*.
+
+To run the server by hand, for example while debugging:
+
+```bash
+uv run print-agent -v serve   # speaks MCP on stdin/stdout, logs to stderr
 ```
 
 ## Development
@@ -39,12 +41,11 @@ uv run pre-commit run --all-files   # ruff, ruff format, mypy, vulture
 ## Layout
 
 ```
+.mcp.json                    # Claude Code project registration
 src/print_agent/
-  cli.py                   # click entry point, logging setup
-  config.py                # Settings
-  agent.py                 # Claude Tool Runner session (placeholder)
-  prompts.py               # system prompt (placeholder)
-  tools/build123d_runner.py  # build123d script execution tool (placeholder)
+  cli.py                     # click entry point (`serve`), logging setup
+  server.py                  # MCPServer and its tools
+  tools/build123d_runner.py  # build123d script runner (placeholder)
 tests/
 docs/requirements.md
 ```

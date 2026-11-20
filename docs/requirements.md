@@ -1,23 +1,24 @@
 # print-agent requirements
 
 ## Summary
-print-agent is an interactive command-line agent. You describe a part in plain language, Claude
-writes build123d code for it, the code runs locally and the part is exported for 3D printing. You
-then refine the part over more chat turns. The project is currently a scaffold. The decisions below
-set the direction for the feature work that follows.
+print-agent is a local MCP server that lets Claude Code design 3D-printable models with build123d.
+Claude Code runs the conversation and calls the server's tools. That works on a Claude Pro plan,
+with no API key and no API credits. The current step provides a runnable stdio server with an
+`echo` smoke tool. The build123d tool is the next feature.
 
 ## Decisions
 | Area | Decision |
 |---|---|
-| Agent host | Local loop using the Anthropic Python SDK Tool Runner (`client.beta.messages.tool_runner`) on the Messages API. Everything runs on the user's machine. |
-| Model | `claude-opus-5-5` by default. It can be changed with `--model`. |
-| Modelling tool | Claude writes a build123d Python script. The tool runs it in a subprocess with a timeout. |
-| Output | STL and STEP files are written to the output directory (`--out`, default `output/`). |
-| Interface | Interactive chat (REPL) via `print-agent chat`. |
-| Credentials | The SDK resolves them (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, or an `ant auth login` profile). The project never stores them. |
+| Architecture | An MCP server. The host (Claude Code) owns the conversation, the model and the context. No Claude API calls are made from this project. |
+| SDK | `mcp` 2.x Python SDK, `MCPServer` (formerly FastMCP). |
+| Transport | stdio, started with `print-agent serve`. Logs go to stderr, because stdout carries the protocol. |
+| Host | Claude Code, registered through the project's `.mcp.json`. |
+| Smoke tool | `echo(text)` returns `text` unchanged, to confirm the connection works. |
+| Modelling tool (next) | Claude writes a build123d Python script. The tool runs it in a subprocess with a timeout and exports STL/STEP. |
 
-## Open items (to be specified per feature)
-- The tool result contract: which errors, bounding box, volume and validity checks go back to Claude.
-- Printability guidance in the system prompt, such as units, minimum wall thickness and overhangs.
-- Subprocess limits: the timeout value and the working directory.
-- Chat UX: commands for exiting, saving and listing exports.
+## Open items for the build123d tool
+- Result contract: which errors, bounding box, volume and validity checks are returned.
+- A PNG preview returned as an MCP image, so Claude can see the part.
+- The subprocess timeout and the working directory.
+- The output directory and file naming.
+- Printability guidance in the server `instructions`: units in mm, minimum wall thickness, overhangs.

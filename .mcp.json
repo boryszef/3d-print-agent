@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "print-agent": {
+      "command": "uv",
+      "args": ["run", "print-agent", "serve"]
+    }
+  }
+}
