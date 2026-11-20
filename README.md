@@ -4,7 +4,7 @@ print-agent is a local MCP server that lets Claude Code design 3D-printable mode
 [build123d](https://github.com/gumyr/build123d). Claude Code runs the conversation, so a Claude Pro
 plan is enough. You don't need an API key.
 
-> Status: skeleton. The only tool so far is `echo`, a connection check. See
+> Status: early. Tools: `echo` (connection check) and `build_model` (build123d code → STL). See
 > [docs/requirements.md](docs/requirements.md) for the plan.
 
 ## Setup
@@ -23,7 +23,8 @@ the repo root. On first use it asks you to approve the `print-agent` server.
 claude mcp list        # print-agent should show as connected
 ```
 
-Then ask Claude something like: *"Use the print-agent echo tool with 'hello, world!'"*.
+Then ask Claude something like: *"Make a 1×1×1 cm cube called cube"*. The STL lands in
+`output/cube.stl`.
 
 To run the server by hand, for example while debugging:
 
@@ -45,7 +46,8 @@ uv run pre-commit run --all-files   # ruff, ruff format, mypy, vulture
 src/print_agent/
   cli.py                     # click entry point (`serve`), logging setup
   server.py                  # MCPServer and its tools
-  tools/build123d_runner.py  # build123d script runner (placeholder)
+  tools/build123d_runner.py  # runs build123d scripts in a subprocess
+  tools/harness.py           # subprocess entry point: exports `result` to STL
 tests/
 docs/requirements.md
 ```
