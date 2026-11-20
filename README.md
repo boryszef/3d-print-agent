@@ -15,15 +15,18 @@ uv run pre-commit install
 
 ### Authentication
 
-The Anthropic SDK finds credentials on its own. Use either of these:
-- export `ANTHROPIC_API_KEY`, or
-- run `ant auth login`.
+The Anthropic SDK finds credentials on its own. Use any of these:
+- export `ANTHROPIC_API_KEY`;
+- copy `.env.example` to `.env`, fill in the key and run commands with
+  `uv run --env-file .env print-agent ...`;
+- run `ant auth login`, which needs Anthropic's `ant` CLI rather than Apache Ant.
 
 ## Usage
 
 ```bash
 uv run print-agent chat [--model claude-opus-5-5] [--out output/]
 uv run print-agent -v chat   # debug logging
+uv run print-agent echo "hello, world!"   # check that the Claude API works
 ```
 
 ## Development
