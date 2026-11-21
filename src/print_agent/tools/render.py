@@ -25,7 +25,10 @@ _VIEWS = (
     _View("front", (0, -1, 0), (0, 0, 1), (0, 1)),
     _View("right", (1, 0, 0), (0, 0, 1), (1, 1)),
 )
+# Sizes in pixels at the reference panel size; they scale with the actual panel size.
+_REFERENCE_PANEL_PX = 400
 _MARGIN_PX = 48  # labels and the scale bar live in this border
+_FONT_PX = 16
 _CURVE_STEPS = 48
 _VISIBLE = (0, 0, 0)
 _HIDDEN = (190, 190, 190)
@@ -33,7 +36,7 @@ _BACKGROUND = (255, 255, 255)
 _GRID_LINE = (225, 225, 225)
 
 
-def render_views(part: Shape[Any], panel_px: int = 400) -> Image.Image:
+def render_views(part: Shape[Any], panel_px: int = 800) -> Image.Image:
     """Draw the iso, top, front and right views of `part` as a 2 × 2 grid."""
     box = part.bounding_box()
     centre = box.center()
@@ -51,11 +54,12 @@ def render_views(part: Shape[Any], panel_px: int = 400) -> Image.Image:
         ),
         default=1.0,
     )
-    scale = (panel_px / 2 - _MARGIN_PX) / max(extent, 1e-9)
+    k = panel_px / _REFERENCE_PANEL_PX
+    scale = (panel_px / 2 - _MARGIN_PX * k) / max(extent, 1e-9)
 
     image = Image.new("RGB", (2 * panel_px, 2 * panel_px), _BACKGROUND)
     draw = ImageDraw.Draw(image)
-    font = ImageFont.load_default(size=16)
+    font = ImageFont.load_default(size=round(_FONT_PX * k))
     for view in _VIEWS:
         left, top = view.cell[0] * panel_px, view.cell[1] * panel_px
         cx, cy = left + panel_px / 2, top + panel_px / 2
@@ -65,14 +69,14 @@ def render_views(part: Shape[Any], panel_px: int = 400) -> Image.Image:
 
         visible, hidden = projected[view.name]
         for line in hidden:
-            draw.line([to_px(p) for p in line], fill=_HIDDEN, width=1)
+            draw.line([to_px(p) for p in line], fill=_HIDDEN, width=round(k))
         for line in visible:
-            draw.line([to_px(p) for p in line], fill=_VISIBLE, width=2)
-        draw.text((left + 10, top + 10), view.name, fill=_VISIBLE, font=font)
+            draw.line([to_px(p) for p in line], fill=_VISIBLE, width=round(2 * k))
+        draw.text((left + 10 * k, top + 10 * k), view.name, fill=_VISIBLE, font=font)
 
     draw.line([(panel_px, 0), (panel_px, 2 * panel_px)], fill=_GRID_LINE, width=1)
     draw.line([(0, panel_px), (2 * panel_px, panel_px)], fill=_GRID_LINE, width=1)
-    _draw_scale_bar(draw, font, scale, max(box.size.X, box.size.Y, box.size.Z), 2 * panel_px)
+    _draw_scale_bar(draw, font, scale, max(box.size.X, box.size.Y, box.size.Z), 2 * panel_px, k)
     return image
 
 
@@ -91,16 +95,21 @@ def _polyline(edge: Edge) -> Polyline:
 
 
 def _draw_scale_bar(
-    draw: ImageDraw.ImageDraw, font: Any, scale: float, part_size: float, image_px: int
+    draw: ImageDraw.ImageDraw,
+    font: Any,
+    scale: float,
+    part_size: float,
+    image_px: int,
+    k: float,
 ) -> None:
     length = _round_length(part_size / 4)
     bar_px = length * scale
-    right, y = image_px - 16, image_px - 20
-    draw.line([(right - bar_px, y), (right, y)], fill=_VISIBLE, width=3)
+    right, y = image_px - 16 * k, image_px - 20 * k
+    draw.line([(right - bar_px, y), (right, y)], fill=_VISIBLE, width=round(3 * k))
     for x in (right - bar_px, right):
-        draw.line([(x, y - 5), (x, y + 5)], fill=_VISIBLE, width=2)
+        draw.line([(x, y - 5 * k), (x, y + 5 * k)], fill=_VISIBLE, width=round(2 * k))
     label = f"{length:g} mm"
-    draw.text((right - bar_px - 8, y), label, fill=_VISIBLE, font=font, anchor="rm")
+    draw.text((right - bar_px - 8 * k, y), label, fill=_VISIBLE, font=font, anchor="rm")
 
 
 def _round_length(target: float) -> float:

@@ -5,10 +5,10 @@ from PIL import Image
 
 from print_agent.tools.render import render_views
 
-PANEL = 400
+PANEL = 800
 GRID = {"iso": (0, 0), "top": (1, 0), "front": (0, 1), "right": (1, 1)}
 # Labels and the scale bar sit in this border; tests look only inside it.
-INSET = 40
+INSET = 80
 BLACK = 80
 GREY = (120, 235)
 

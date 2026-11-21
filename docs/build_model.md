@@ -75,7 +75,7 @@ A `print()` in a model file goes to stderr, so it can't corrupt the report.
 
 ## Rendered views
 `render_model(path)` (MCP) and `print-agent render FILE` (CLI) build the model like `build_model`
-and also write `build/<relative path>.png`: one 800 × 800 px image with four labelled panels in a
+and also write `build/<relative path>.png`: one 1600 × 1600 px image with four labelled panels in a
 2 × 2 grid.
 
 | Panel | Looking | Screen axes |
