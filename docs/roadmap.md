@@ -15,6 +15,14 @@ missing and the order of the slices that close those gaps.
 4. The user reviews the file, edits it by hand and rebuilds with `print-agent build`.
 5. The user commits the model file and loads the STL into the slicer.
 
+## Design principle: parametric, minimal parameters
+Every model is parametric, with as few independent parameters as possible. Every other dimension
+is derived from them in code, following the design intent. Example: "a cube with a hole half the
+edge" has one parameter, `EDGE`, and `HOLE_DIAMETER = EDGE / 2`. Changing `EDGE` rescales the whole
+part consistently. A value becomes a separate parameter only when the user asks for it to vary
+independently, or when it's a fixed physical constraint, such as a bolt size or a fit tolerance.
+This applies to the model file convention, the 3D-printing skill and, later, parameter overrides.
+
 ## What's missing
 
 ### 1. Workflow foundation
@@ -22,13 +30,13 @@ missing and the order of the slices that close those gaps.
 |---|---|
 | **Build from a file**: `build_model(path)` reads a `.py` model file; outputs go next to it or into a git-ignored `build/` | Inline code is invisible to the user and to git. The file must be the shared source of truth |
 | **CLI `print-agent build FILE`** | The user can rebuild after a manual edit, without Claude |
-| **Model file conventions**: parameters as constants at the top, `result` at the end, a docstring with intent | Readable, tweakable files for both sides |
+| **Model file conventions** *(done)*: parameters as constants at the top, `result` at the end, a docstring with intent, and the minimal-parameter rule | Readable, tweakable files for both sides |
 | **Use from other repos**: a Claude Code plugin bundling the MCP server and the skill, or `claude mcp add --scope user` | Model repos are separate |
 
 ### 2. Context for the agent
 | Gap | Why |
 |---|---|
-| **3D-printing skill** (`SKILL.md`): mm units, Z up, part sitting on z=0 with a flat base, hole and fit tolerances (+0.2–0.4 mm), min wall ≈ 1.2 mm, 45° overhangs, bridging, print orientation, build123d idioms (algebra mode, `Align`, `fillet`) | So drafts are printable by default. A skill loads on demand and fits better than the short MCP `instructions` |
+| **3D-printing skill** (`SKILL.md`): parametric modelling with minimal independent parameters (see the design principle above), mm units, Z up, part sitting on z=0 with a flat base, hole and fit tolerances (+0.2–0.4 mm), min wall ≈ 1.2 mm, 45° overhangs, bridging, print orientation, build123d idioms (algebra mode, `Align`, `fillet`) | So drafts are printable by default. A skill loads on demand and fits better than the short MCP `instructions` |
 
 **Scope boundary:** printer, filament and slicing settings (bed size, nozzle, supports, infill)
 belong in the slicer. print-agent only prepares the model: correct geometry, design that prints

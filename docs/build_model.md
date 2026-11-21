@@ -9,20 +9,22 @@ When the model fails, the error output, including the traceback, comes back so i
 
 ## Model file convention
 ```python
-"""Wall bracket for a 20 mm pipe."""      # what the part is for
+"""Cube with a through hole half the edge length."""   # what the part is for
 
 from build123d import *
 
-WIDTH = 30                                # parameters: UPPER_CASE constants, millimetres
-THICKNESS = 3
+EDGE = 10                       # the only parameter, in millimetres
+HOLE_DIAMETER = EDGE / 2        # derived from the design intent, not a parameter
 
-...
-
-result = ...                              # the finished part, exported to STL
+result = Box(EDGE, EDGE, EDGE) - Cylinder(radius=HOLE_DIAMETER / 2, height=EDGE)
 ```
 - Units are millimetres.
 - The file must assign the finished part to `result`.
-- Parameters go at the top, so they're easy to tweak by hand.
+- Models are parametric, with as few independent parameters as possible. They go at the top,
+  so they're easy to tweak by hand. Every other dimension is derived from them in code, so
+  changing a parameter reshapes the whole part consistently.
+- A value becomes its own parameter only if it should vary independently, or if it's a fixed
+  physical constraint such as a bolt size or a fit tolerance.
 
 ## Behaviour
 - **Input:** the path of a `.py` file, relative to the project root or absolute. It is rejected if:

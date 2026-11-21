@@ -33,8 +33,11 @@ def build_model(path: str) -> str:
 
     Write the model file first, then pass its path relative to the project root
     (e.g. "models/bracket.py"). The file is a Python script using build123d, in millimetres:
-    a docstring stating what the part is for, parameters as UPPER_CASE constants at the top,
-    and the finished part assigned to a variable named `result`.
+    a docstring stating what the part is for, then as few independent parameters as possible
+    (UPPER_CASE constants at the top). Derive every other dimension from them following the
+    design intent, e.g. HOLE_DIAMETER = EDGE / 2 rather than a second parameter. Add a separate
+    parameter only if the user wants it to vary independently or it is a fixed physical
+    constraint (bolt size, fit tolerance). Assign the finished part to a variable named `result`.
     Returns the absolute path of the STL file. If the model fails or runs longer than 60 s,
     the error output is returned instead, so the file can be fixed and rebuilt.
     """
