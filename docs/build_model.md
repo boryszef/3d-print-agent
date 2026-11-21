@@ -61,8 +61,7 @@ intent. Lengths are in millimetres, rounded to 3 decimals.
 | `solids` | Number of solids; a printable part is normally 1 |
 | `valid` | Whether the OCCT kernel considers the shape valid |
 | `on_build_plate` | Whether the lowest point is at z = 0 (within 1e-6 mm) |
-
-The report gives facts only. Design checks (overhangs, thin walls) come later.
+| `warnings` | Design check findings, see below; empty when nothing was found |
 
 CLI form:
 ```
@@ -71,9 +70,31 @@ size      10.000 × 10.000 × 10.000 mm
 volume    785.130 mm³
 solids    1 (valid)
 on plate  no (min z = -5.000)
+warnings  none
 ```
 
 A `print()` in a model file goes to stderr, so it can't corrupt the report.
+
+## Design checks
+Every build checks the printability rules from the design guide and reports what it finds as
+`warnings`. Each warning is `{"check": ..., "message": ..., "location": [x, y, z] | null}`; the
+message is written for whoever fixes the model. Warnings are advice, not errors: the STL is still
+written, because some findings are deliberate (for example a horizontal hole the guide says to
+accept).
+
+| Check | Flagged when |
+|---|---|
+| `overhang` | Faces above the part's lowest level face down more than 45° from vertical. A 45° chamfer passes. The message gives the overhanging area and its z range; the location is the centre of the largest such face. |
+| `thin_wall` | A wall is thinner than 1.2 mm, measured from points inside each face along the inward normal to the opposite side. The message gives the thinnest wall; the location is where it was measured. |
+| `bed_contact` | Flat faces at the part's lowest level cover less than 1 % of the footprint (bounding box X × Y): the part stands on an edge or a point. |
+
+The checks measure from the part's lowest point, so a part that isn't on the plate gets only
+`on_build_plate: false`, not extra warnings.
+
+The thresholds match the design guide. The CLI lists warnings one per line after the report:
+```
+warnings  thin_wall: wall 1.000 mm thick at (9.5, 0.0, 10.0), under the 1.2 mm minimum
+```
 
 ## Rendered views
 `render_model(path)` (MCP) and `print-agent render FILE` (CLI) build the model like `build_model`
@@ -100,6 +121,7 @@ and also write `build/<relative path>.png`: one 1600 × 1600 px image with four 
 
 ## Out of scope (later slices, see roadmap.md)
 - Shaded rendering, section views and custom view angles.
+- Configurable check thresholds.
 - STEP export.
 - Design checks.
 - Parameter overrides.

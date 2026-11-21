@@ -47,7 +47,7 @@ well, an STL ready to import.
 |---|---|
 | **Geometry report** *(done)* in the build result: bbox, volume, solid count, `is_valid`, sitting on z=0 | A cheap first check that catches wrong scale or a broken boolean |
 | **Rendered projections** *(done)*: hidden-line PNG views (iso, top, front, right) returned as an MCP image | The agent can *see* the part |
-| **Design checks**: steep overhang faces, walls thinner than ~1.2 mm, a flat base on z=0 | Catches design problems that no slicer setting fixes |
+| **Design checks** *(done)*: steep overhang faces, walls thinner than ~1.2 mm, poor bed contact | Catches design problems that no slicer setting fixes |
 | **Section views** at a given plane | Inspect internal features such as holes and channels |
 
 ### 4. Output and the human loop
@@ -64,7 +64,7 @@ well, an STL ready to import.
 3. ~~**Rendered projections**: hidden-line views via OCCT HLR.~~ *(done)*
 4. ~~**3D-printing guidance**: built into the MCP server (instructions + `design_guide` tool) instead of a separate skill.~~ *(done)*
 5. ~~**Use from other repos**: `uv tool install --editable` + `claude mcp add --scope user` (see README); `build/` ignores itself.~~ *(done)*
-6. **Design checks**. *(next)*
+6. ~~**Design checks**: overhang, thin wall and bed contact warnings in every build report.~~ *(done)*
 7. **STEP export**, **model tests** template, **viewer/watch**, **parameter overrides**: as needed.
 
 Rationale: 1 makes the loop real. 2 and 3 give Claude eyes. 4 and 5 make it usable in real model

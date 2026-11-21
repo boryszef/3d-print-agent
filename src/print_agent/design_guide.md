@@ -9,7 +9,10 @@ in the slicer, never in the model.
 2. Call `build_model` with its path. Check the geometry report against the design intent:
    - `size` matches the requested dimensions;
    - `solids` is 1 and `valid` is true;
-   - `on_build_plate` is true.
+   - `on_build_plate` is true;
+   - `warnings` lists design check findings (overhang, thin wall, poor bed contact) against the
+     rules below. Fix each one, or tell the user why it's acceptable (for example a horizontal
+     clearance hole).
 3. Call `render_model` to see the part whenever shape, orientation or feature placement matters.
    Black lines are visible edges, grey lines hidden ones.
 4. Fix and repeat. The user may also edit the file by hand and rebuild with `print-agent build`;

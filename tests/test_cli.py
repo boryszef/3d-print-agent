@@ -37,6 +37,7 @@ def test_build_writes_stl_and_prints_path_and_report(
     lines = result.stdout.splitlines()
     assert lines[0] == str(stl)
     assert any(line.startswith("size") and "10.000 × 10.000 × 10.000" in line for line in lines)
+    assert "warnings  none" in lines
     assert stl.stat().st_size > 0
 
 

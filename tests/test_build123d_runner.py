@@ -3,7 +3,12 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from print_agent.tools.build123d_runner import RunnerSettings, ScriptError, build_model_file
+from print_agent.tools.build123d_runner import (
+    DesignWarning,
+    RunnerSettings,
+    ScriptError,
+    build_model_file,
+)
 
 CUBE_CODE = "from build123d import Box\nresult = Box(10, 10, 10)\n"
 
@@ -85,6 +90,21 @@ def test_report_describes_centred_box(settings: RunnerSettings) -> None:
     assert report.solids == 1
     assert report.valid
     assert not report.on_build_plate
+
+
+def test_report_carries_design_warnings(settings: RunnerSettings) -> None:
+    code = (
+        "from build123d import Align, Box, Pos\n"
+        "ON = (Align.CENTER, Align.CENTER, Align.MIN)\n"
+        "result = Box(20, 20, 20, align=ON) - Pos(0, 0, 1) * Box(18, 18, 20, align=ON)\n"
+    )
+    _write(settings.project_root, "cup.py", code)
+
+    report = build_model_file(Path("cup.py"), settings).report
+
+    assert [warning.check for warning in report.warnings] == ["thin_wall"]
+    assert isinstance(report.warnings[0], DesignWarning)
+    assert "1.2 mm" in report.warnings[0].message
 
 
 def test_report_detects_part_on_build_plate(settings: RunnerSettings) -> None:

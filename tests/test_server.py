@@ -68,6 +68,7 @@ async def test_build_model_builds_model_file(
     assert content["stl"] == str(stl)
     assert content["report"]["size"] == pytest.approx([10, 10, 10])
     assert content["report"]["solids"] == 1
+    assert content["report"]["warnings"] == []
     assert stl.stat().st_size > 0
 
 

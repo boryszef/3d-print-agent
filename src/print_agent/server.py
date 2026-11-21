@@ -23,12 +23,18 @@ INSTRUCTIONS = (
     "- A model is a .py file in the project; assign the finished part to `result`.\n"
     "- Units are millimetres, Z is up, and the part rests on the build plate at z = 0.\n"
     "- Use as few independent parameters as possible; derive every other dimension.\n"
-    "- Loop: build_model, check its geometry report against the intent, then render_model "
-    "to see the part; fix and repeat.\n"
+    "- Loop: build_model, check its geometry report and design warnings against the intent, "
+    "then render_model to see the part; fix and repeat.\n"
     "- Printer, filament and slicing settings belong in the slicer, not in the model."
 )
 
 _DESIGN_GUIDE = files("print_agent").joinpath("design_guide.md").read_text(encoding="utf-8")
+
+
+class DesignWarningDict(TypedDict):
+    check: str
+    message: str
+    location: list[float] | None
 
 
 class GeometryReportDict(TypedDict):
@@ -39,6 +45,7 @@ class GeometryReportDict(TypedDict):
     solids: int
     valid: bool
     on_build_plate: bool
+    warnings: list[DesignWarningDict]
 
 
 class BuildModelResult(TypedDict):
@@ -73,8 +80,10 @@ def build_model(path: str) -> BuildModelResult:
     root (e.g. "models/bracket.py"). The file is a build123d script in millimetres that assigns
     the finished part to `result`.
     Returns the absolute STL path and a geometry report (mm): bbox_min, bbox_max, size, volume,
-    solids, valid, on_build_plate. Check it: the size matches the intent, there is one valid
-    solid, and on_build_plate is true (the part rests on z=0). If the model fails or runs
+    solids, valid, on_build_plate and warnings. Check it: the size matches the intent, there is
+    one valid solid, and on_build_plate is true (the part rests on z=0). Warnings are design
+    check findings (overhang, thin_wall, bed_contact): fix them, or tell the user why one is
+    acceptable. If the model fails or runs
     longer than 60 s, the error output is returned instead, so the file can be fixed and rebuilt.
     """
     built = _build(path, render=False)
@@ -120,4 +129,12 @@ def _report_dict(report: GeometryReport) -> GeometryReportDict:
         "solids": report.solids,
         "valid": report.valid,
         "on_build_plate": report.on_build_plate,
+        "warnings": [
+            {
+                "check": warning.check,
+                "message": warning.message,
+                "location": None if warning.location is None else list(warning.location),
+            }
+            for warning in report.warnings
+        ],
     }

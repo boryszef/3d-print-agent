@@ -73,5 +73,13 @@ def _format_report(report: GeometryReport) -> str:
             f"volume    {report.volume:.3f} mm³",
             f"solids    {report.solids} ({validity})",
             f"on plate  {plate}",
+            *_format_warnings(report),
         ]
     )
+
+
+def _format_warnings(report: GeometryReport) -> list[str]:
+    if not report.warnings:
+        return ["warnings  none"]
+    lines = [f"{warning.check}: {warning.message}" for warning in report.warnings]
+    return [f"warnings  {lines[0]}", *(f"          {line}" for line in lines[1:])]

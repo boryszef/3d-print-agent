@@ -14,6 +14,7 @@ from typing import Any
 
 from build123d import Shape, export_stl
 
+from print_agent.tools.checks import design_warnings
 from print_agent.tools.render import render_views
 
 _DECIMALS = 3
@@ -44,6 +45,7 @@ def geometry_report(part: Shape[Any]) -> dict[str, Any]:
         "solids": len(part.solids()),
         "valid": bool(part.is_valid),
         "on_build_plate": abs(box.min.Z) <= _PLATE_TOLERANCE_MM,
+        "warnings": design_warnings(part),
     }
 
 

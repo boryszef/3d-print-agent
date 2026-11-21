@@ -23,6 +23,15 @@ Vector = tuple[float, float, float]
 
 
 @dataclass(frozen=True)
+class DesignWarning:
+    """A printability finding; advice for whoever fixes the model, not an error."""
+
+    check: str
+    message: str
+    location: Vector | None
+
+
+@dataclass(frozen=True)
 class GeometryReport:
     """Facts about the built part; lengths in mm. See docs/build_model.md."""
 
@@ -33,6 +42,7 @@ class GeometryReport:
     solids: int
     valid: bool
     on_build_plate: bool
+    warnings: tuple[DesignWarning, ...]
 
 
 @dataclass(frozen=True)
@@ -88,6 +98,14 @@ def _parse_report(stdout: str) -> GeometryReport:
             solids=int(data["solids"]),
             valid=bool(data["valid"]),
             on_build_plate=bool(data["on_build_plate"]),
+            warnings=tuple(
+                DesignWarning(
+                    check=str(item["check"]),
+                    message=str(item["message"]),
+                    location=None if item["location"] is None else _vector(item["location"]),
+                )
+                for item in data["warnings"]
+            ),
         )
     except (ValueError, KeyError, TypeError) as error:
         raise ScriptError(f"Malformed geometry report from the harness: {stdout!r}") from error
