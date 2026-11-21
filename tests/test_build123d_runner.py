@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from print_agent.tools.build123d_runner import RunnerSettings, ScriptError, build_model_file
 
@@ -26,6 +27,25 @@ def test_model_in_subfolder_is_built_into_build_mirror(settings: RunnerSettings)
 
     assert stl == settings.project_root / "build" / "models" / "cube.stl"
     assert stl.stat().st_size > 0
+
+
+def test_render_writes_png_next_to_stl(settings: RunnerSettings) -> None:
+    _write(settings.project_root, "models/cube.py", CUBE_CODE)
+
+    built = build_model_file(Path("models/cube.py"), settings, render=True)
+
+    assert built.png == settings.project_root / "build" / "models" / "cube.png"
+    with Image.open(built.png) as image:
+        assert image.format == "PNG"
+
+
+def test_build_without_render_makes_no_png(settings: RunnerSettings) -> None:
+    _write(settings.project_root, "models/cube.py", CUBE_CODE)
+
+    built = build_model_file(Path("models/cube.py"), settings)
+
+    assert built.png is None
+    assert not (settings.project_root / "build" / "models" / "cube.png").exists()
 
 
 def test_model_at_project_root_is_built_into_build(settings: RunnerSettings) -> None:

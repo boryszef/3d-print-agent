@@ -9,6 +9,7 @@ from loguru import logger
 from print_agent.server import server
 from print_agent.tools.build123d_runner import (
     DEFAULT_TIMEOUT_S,
+    BuildResult,
     GeometryReport,
     RunnerSettings,
     ScriptError,
@@ -40,13 +41,26 @@ def serve() -> None:
 @click.argument("model", type=click.Path(path_type=Path))
 def build(model: Path) -> None:
     """Build MODEL (a .py file in the current project) into build/<path>.stl and report it."""
-    settings = RunnerSettings(project_root=Path.cwd(), timeout_s=DEFAULT_TIMEOUT_S)
-    try:
-        built = build_model_file(model, settings)
-    except (ScriptError, ValueError) as error:
-        raise click.ClickException(str(error)) from error
+    built = _build(model, render=False)
     click.echo(built.stl)
     click.echo(_format_report(built.report))
+
+
+@main.command()
+@click.argument("model", type=click.Path(path_type=Path))
+def render(model: Path) -> None:
+    """Build MODEL and draw hidden-line views into build/<path>.png."""
+    built = _build(model, render=True)
+    click.echo(built.png)
+    click.echo(_format_report(built.report))
+
+
+def _build(model: Path, render: bool) -> BuildResult:
+    settings = RunnerSettings(project_root=Path.cwd(), timeout_s=DEFAULT_TIMEOUT_S)
+    try:
+        return build_model_file(model, settings, render=render)
+    except (ScriptError, ValueError) as error:
+        raise click.ClickException(str(error)) from error
 
 
 def _format_report(report: GeometryReport) -> str:

@@ -59,3 +59,16 @@ def test_build_missing_file_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
     assert result.exit_code == 1
     assert "not found" in result.output
+
+
+def test_render_writes_png_and_prints_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "cube.py").write_text(CUBE_CODE)
+
+    result = CliRunner().invoke(main, ["render", "models/cube.py"])
+
+    png = tmp_path / "build" / "models" / "cube.png"
+    assert result.exit_code == 0
+    assert result.stdout.splitlines()[0] == str(png)
+    assert png.stat().st_size > 0

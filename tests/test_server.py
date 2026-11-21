@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import CallToolResult
+from mcp.types import CallToolResult, ImageContent, TextContent
 
 from print_agent.server import server
 
@@ -91,3 +91,37 @@ async def test_build_model_rejects_path_outside_project(
 
     with pytest.raises(ToolError, match="outside the project"):
         await server.call_tool("build_model", {"path": "../outside.py"})
+
+
+async def test_render_model_tool_is_listed() -> None:
+    tools = await server.list_tools()
+
+    assert "render_model" in {tool.name for tool in tools}
+
+
+async def test_render_model_returns_png_image_and_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "cube.py").write_text(CUBE_CODE)
+
+    result = await _call("render_model", {"path": "models/cube.py"})
+
+    png = tmp_path / "build" / "models" / "cube.png"
+    images = [item for item in result.content if isinstance(item, ImageContent)]
+    texts = [item.text for item in result.content if isinstance(item, TextContent)]
+    assert len(images) == 1
+    assert images[0].mime_type == "image/png"
+    assert any(str(png) in text for text in texts)
+    assert png.stat().st_size > 0
+
+
+async def test_render_model_reports_script_traceback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "broken.py").write_text("1 / 0\n")
+
+    with pytest.raises(ToolError, match="ZeroDivisionError"):
+        await server.call_tool("render_model", {"path": "broken.py"})

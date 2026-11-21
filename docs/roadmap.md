@@ -46,7 +46,7 @@ well, an STL ready to import.
 | Gap | Why |
 |---|---|
 | **Geometry report** *(done)* in the build result: bbox, volume, solid count, `is_valid`, sitting on z=0 | A cheap first check that catches wrong scale or a broken boolean |
-| **Rendered projections**: PNG views (iso, top, front, side) returned as MCP images | The agent can *see* the part. Options to compare: build123d `export_svg` (hidden-line) converted to PNG, or an offscreen mesh renderer |
+| **Rendered projections** *(done)*: hidden-line PNG views (iso, top, front, right) returned as an MCP image | The agent can *see* the part |
 | **Design checks**: steep overhang faces, walls thinner than ~1.2 mm, a flat base on z=0 | Catches design problems that no slicer setting fixes |
 | **Section views** at a given plane | Inspect internal features such as holes and channels |
 
@@ -61,8 +61,8 @@ well, an STL ready to import.
 ## Proposed order (one slice at a time, each planned and tested)
 1. ~~**Models as files + CLI**: `build_model(path)`, `print-agent build FILE`, output layout, file conventions.~~ *(done)*
 2. ~~**Geometry report** in the build result.~~ *(done)*
-3. **Rendered projections** (pick the renderer in that slice's plan). *(next)*
-4. **3D-printing skill**: write it once there's enough tool surface to reference.
+3. ~~**Rendered projections**: hidden-line views via OCCT HLR.~~ *(done)*
+4. **3D-printing skill**: write it once there's enough tool surface to reference. *(next)*
 5. **Packaging as a Claude Code plugin** (MCP + skill), tried in a fresh model repo.
 6. **Design checks**.
 7. **STEP export**, **model tests** template, **viewer/watch**, **parameter overrides**: as needed.

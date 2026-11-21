@@ -39,22 +39,27 @@ class GeometryReport:
 class BuildResult:
     stl: Path
     report: GeometryReport
+    png: Path | None = None
 
 
 class ScriptError(Exception):
     """The model script failed; the message is meant for whoever fixes the model."""
 
 
-def build_model_file(model: Path, settings: RunnerSettings) -> BuildResult:
+def build_model_file(model: Path, settings: RunnerSettings, render: bool = False) -> BuildResult:
     root = settings.project_root.resolve()
     source = _validated_model_path(model, root)
     stl = root / BUILD_DIR / source.relative_to(root).with_suffix(".stl")
     stl.parent.mkdir(parents=True, exist_ok=True)
+    png = stl.with_suffix(".png") if render else None
+    command = [sys.executable, "-m", _HARNESS_MODULE, str(source), str(stl)]
+    if png is not None:
+        command += ["--png", str(png)]
 
     logger.info("Building {}", source.relative_to(root))
     try:
         completed = subprocess.run(
-            [sys.executable, "-m", _HARNESS_MODULE, str(source), str(stl)],
+            command,
             capture_output=True,
             text=True,
             timeout=settings.timeout_s,
@@ -68,7 +73,7 @@ def build_model_file(model: Path, settings: RunnerSettings) -> BuildResult:
         raise ScriptError(completed.stderr)
 
     logger.debug("Wrote {} ({} bytes)", stl, stl.stat().st_size)
-    return BuildResult(stl=stl, report=_parse_report(completed.stdout))
+    return BuildResult(stl=stl, report=_parse_report(completed.stdout), png=png)
 
 
 def _parse_report(stdout: str) -> GeometryReport:

@@ -1,4 +1,4 @@
-# Building models (`build_model` tool and `print-agent build`)
+# Building and rendering models (`build_model`, `render_model`, `print-agent build|render`)
 
 ## Summary
 A model is a build123d Python file inside the project, for example `models/bracket.py`, kept in
@@ -6,6 +6,8 @@ git. Claude builds it with the `build_model(path)` MCP tool, and the user builds
 `print-agent build models/bracket.py`. Both run the file in a subprocess with a 60 s timeout and
 write `build/models/bracket.stl`, mirroring the source path under a git-ignored `build/` folder.
 When the model fails, the error output, including the traceback, comes back so it can be fixed.
+`render_model(path)` and `print-agent render` do the same build and also draw hidden-line views
+of the part into `build/models/bracket.png`, so Claude can see it.
 
 ## Model file convention
 ```python
@@ -71,8 +73,31 @@ on plate  no (min z = -5.000)
 
 A `print()` in a model file goes to stderr, so it can't corrupt the report.
 
+## Rendered views
+`render_model(path)` (MCP) and `print-agent render FILE` (CLI) build the model like `build_model`
+and also write `build/<relative path>.png`: one 800 × 800 px image with four labelled panels in a
+2 × 2 grid.
+
+| Panel | Looking | Screen axes |
+|---|---|---|
+| iso | from (+1, −1, +1) towards the centre | Z up |
+| top | down −Z | +X right, +Y up |
+| front | along +Y (from −Y) | +X right, +Z up |
+| right | along −X (from +X) | +Y right, +Z up |
+
+- Grid layout: iso top-left, top top-right, front bottom-left, right bottom-right.
+- The drawing is hidden-line, using OCCT's exact hidden-line removal:
+  - visible edges are black;
+  - hidden edges are light grey, so holes and internal features show through.
+- All panels share one scale, centred on the bounding-box centre, so the views can be compared.
+  A scale bar with a round length (for example "10 mm") is drawn in the corner.
+- The MCP tool returns the PNG as an image, plus a short text with the STL and PNG paths.
+  `build_model` stays text-only, because images are costly in context.
+- The CLI prints the PNG path on the first line, then the geometry report.
+- Errors are the same as for `build_model`.
+
 ## Out of scope (later slices, see roadmap.md)
-- Rendered views.
+- Shaded rendering, section views and custom view angles.
 - STEP export.
 - Design checks.
 - Parameter overrides.
