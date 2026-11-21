@@ -2,7 +2,7 @@
 
 ## Summary
 Models are version-controlled build123d Python files that live in separate model repos. The user
-asks Claude Code for a model. Claude uses 3D-printing context, supplied by a skill, to write a draft
+asks Claude Code for a model. Claude uses 3D-printing guidance, built into the MCP server, to write a draft
 file, then checks it through print-agent's MCP tools: a build, a geometry report and rendered views.
 The user edits the file by hand, and the loop repeats, just like with ordinary code. The finished
 STL goes into a slicer, where all printer and filament settings live. This document lists what's
@@ -10,7 +10,7 @@ missing and the order of the slices that close those gaps.
 
 ## Target workflow
 1. The user asks for a model in a model repo.
-2. Claude writes or edits `<model>.py`, following the conventions and the 3D-printing skill.
+2. Claude writes or edits `<model>.py`, following the conventions and the design guide.
 3. Claude builds it and checks it with the MCP tools (report, renders, design checks), then fixes and repeats.
 4. The user reviews the file, edits it by hand and rebuilds with `print-agent build`.
 5. The user commits the model file and loads the STL into the slicer.
@@ -21,7 +21,7 @@ is derived from them in code, following the design intent. Example: "a cube with
 edge" has one parameter, `EDGE`, and `HOLE_DIAMETER = EDGE / 2`. Changing `EDGE` rescales the whole
 part consistently. A value becomes a separate parameter only when the user asks for it to vary
 independently, or when it's a fixed physical constraint, such as a bolt size or a fit tolerance.
-This applies to the model file convention, the 3D-printing skill and, later, parameter overrides.
+This applies to the model file convention, the design guide and, later, parameter overrides.
 
 ## What's missing
 
@@ -31,12 +31,12 @@ This applies to the model file convention, the 3D-printing skill and, later, par
 | **Build from a file**: `build_model(path)` reads a `.py` model file; outputs go next to it or into a git-ignored `build/` | Inline code is invisible to the user and to git. The file must be the shared source of truth |
 | **CLI `print-agent build FILE`** | The user can rebuild after a manual edit, without Claude |
 | **Model file conventions** *(done)*: parameters as constants at the top, `result` at the end, a docstring with intent, and the minimal-parameter rule | Readable, tweakable files for both sides |
-| **Use from other repos**: a Claude Code plugin bundling the MCP server and the skill, or `claude mcp add --scope user` | Model repos are separate |
+| **Use from other repos**: `claude mcp add --scope user` (see README), or a plugin if needed | Model repos are separate |
 
 ### 2. Context for the agent
 | Gap | Why |
 |---|---|
-| **3D-printing skill** (`SKILL.md`): parametric modelling with minimal independent parameters (see the design principle above), mm units, Z up, part sitting on z=0 with a flat base, hole and fit tolerances (+0.2–0.4 mm), min wall ≈ 1.2 mm, 45° overhangs, bridging, print orientation, build123d idioms (algebra mode, `Align`, `fillet`) | So drafts are printable by default. A skill loads on demand and fits better than the short MCP `instructions` |
+| **3D-printing guidance** *(done; built into the server as instructions + the `design_guide` tool)*: parametric modelling with minimal independent parameters (see the design principle above), mm units, Z up, part sitting on z=0 with a flat base, hole and fit tolerances (+0.2–0.4 mm), min wall ≈ 1.2 mm, 45° overhangs, bridging, print orientation, build123d idioms (algebra mode, `Align`, `fillet`) | So drafts are printable by default, with nothing extra to install |
 
 **Scope boundary:** printer, filament and slicing settings (bed size, nozzle, supports, infill)
 belong in the slicer. print-agent only prepares the model: correct geometry, design that prints
@@ -62,8 +62,8 @@ well, an STL ready to import.
 1. ~~**Models as files + CLI**: `build_model(path)`, `print-agent build FILE`, output layout, file conventions.~~ *(done)*
 2. ~~**Geometry report** in the build result.~~ *(done)*
 3. ~~**Rendered projections**: hidden-line views via OCCT HLR.~~ *(done)*
-4. **3D-printing skill**: write it once there's enough tool surface to reference. *(next)*
-5. **Packaging as a Claude Code plugin** (MCP + skill), tried in a fresh model repo.
+4. ~~**3D-printing guidance**: built into the MCP server (instructions + `design_guide` tool) instead of a separate skill.~~ *(done)*
+5. **Use from other repos**: `claude mcp add --scope user` (see README), tried in a fresh model repo; a plugin only if still needed. *(next)*
 6. **Design checks**.
 7. **STEP export**, **model tests** template, **viewer/watch**, **parameter overrides**: as needed.
 

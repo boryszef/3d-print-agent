@@ -1,6 +1,7 @@
 """MCP server exposing print-agent tools to the host (Claude Code)."""
 
 import json
+from importlib.resources import files
 from pathlib import Path
 from typing import TypedDict
 
@@ -17,12 +18,17 @@ from print_agent.tools.build123d_runner import (
 )
 
 INSTRUCTIONS = (
-    "Tools for designing 3D-printable models with build123d. "
-    "Models are .py files in the project; write or edit the file, then call build_model "
-    "with its path to export build/<path>.stl. Units are millimetres. "
-    "Check the returned geometry report against the design intent, and call render_model "
-    "to see the part when its shape or position matters."
+    "Tools for designing 3D-printable models with build123d. Core rules:\n"
+    "- Call design_guide before writing or substantially changing a model.\n"
+    "- A model is a .py file in the project; assign the finished part to `result`.\n"
+    "- Units are millimetres, Z is up, and the part rests on the build plate at z = 0.\n"
+    "- Use as few independent parameters as possible; derive every other dimension.\n"
+    "- Loop: build_model, check its geometry report against the intent, then render_model "
+    "to see the part; fix and repeat.\n"
+    "- Printer, filament and slicing settings belong in the slicer, not in the model."
 )
+
+_DESIGN_GUIDE = files("print_agent").joinpath("design_guide.md").read_text(encoding="utf-8")
 
 
 class GeometryReportDict(TypedDict):
@@ -50,16 +56,22 @@ def echo(text: str) -> str:
 
 
 @server.tool()
+def design_guide() -> str:
+    """Return the 3D-printing design guide (markdown).
+
+    Read it before writing or substantially changing a model: workflow, model file
+    convention, coordinates, printability rules, build123d idioms and an example model.
+    """
+    return _DESIGN_GUIDE
+
+
+@server.tool()
 def build_model(path: str) -> BuildModelResult:
     """Build a model file and export the part to build/<path>.stl.
 
-    Write the model file first, then pass its path relative to the project root
-    (e.g. "models/bracket.py"). The file is a Python script using build123d, in millimetres:
-    a docstring stating what the part is for, then as few independent parameters as possible
-    (UPPER_CASE constants at the top). Derive every other dimension from them following the
-    design intent, e.g. HOLE_DIAMETER = EDGE / 2 rather than a second parameter. Add a separate
-    parameter only if the user wants it to vary independently or it is a fixed physical
-    constraint (bolt size, fit tolerance). Assign the finished part to a variable named `result`.
+    Write the model file first (see design_guide), then pass its path relative to the project
+    root (e.g. "models/bracket.py"). The file is a build123d script in millimetres that assigns
+    the finished part to `result`.
     Returns the absolute STL path and a geometry report (mm): bbox_min, bbox_max, size, volume,
     solids, valid, on_build_plate. Check it: the size matches the intent, there is one valid
     solid, and on_build_plate is true (the part rests on z=0). If the model fails or runs

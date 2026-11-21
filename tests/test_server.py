@@ -5,7 +5,7 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, ImageContent, TextContent
 
-from print_agent.server import server
+from print_agent.server import INSTRUCTIONS, server
 
 pytestmark = pytest.mark.anyio
 
@@ -125,3 +125,17 @@ async def test_render_model_reports_script_traceback(
 
     with pytest.raises(ToolError, match="ZeroDivisionError"):
         await server.call_tool("render_model", {"path": "broken.py"})
+
+
+async def test_design_guide_returns_the_guide() -> None:
+    result = await _call("design_guide", {})
+
+    assert result.structured_content is not None
+    guide = result.structured_content["result"]
+    assert guide.startswith("# Designing 3D-printable models")
+    assert "## Printability" in guide
+
+
+def test_instructions_carry_the_core_rules() -> None:
+    for phrase in ("design_guide", "z = 0", "render_model", "result", "slicer"):
+        assert phrase in INSTRUCTIONS

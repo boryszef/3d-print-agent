@@ -17,10 +17,10 @@ with no API key and no API credits. The server currently has an `echo` smoke too
 | Smoke tool | `echo(text)` returns `text` unchanged, to confirm the connection works. |
 | Modelling tool | `build_model(path)` and `print-agent build FILE` build a model `.py` file in the project (it assigns `result`) in a subprocess (60 s timeout) and write `build/<path>.stl`. See [build_model.md](build_model.md). |
 | Geometry report | Every build returns bbox, size, volume, solid count, validity and whether the part sits on z=0. |
+| Design guidance | Built into the server, not a separate skill: compact rules in the server instructions (always loaded) and the full guide (`src/print_agent/design_guide.md`) from the `design_guide` tool. |
 | Rendered views | `render_model` and `print-agent render FILE` draw iso, top, front and right hidden-line views (OCCT HLR, drawn with Pillow; no new dependencies) into one PNG. |
 
 ## Open items for later slices
 See [roadmap.md](roadmap.md) for the full plan and order.
 
 - STEP export.
-- Printability guidance (units in mm, minimum wall thickness, overhangs), planned as a skill.

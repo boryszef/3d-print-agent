@@ -24,8 +24,45 @@ the repo root. On first use it asks you to approve the `print-agent` server.
 claude mcp list        # print-agent should show as connected
 ```
 
-Then ask Claude something like: *"Make a 1×1×1 cm cube in models/cube.py"*. Claude writes the
-file and builds it with `build_model`, and the STL lands in `build/models/cube.stl`.
+Then ask Claude something like: *"Make a 1×1×1 cm cube in models/cube.py"*. Claude reads the
+design guide (`design_guide`), writes the file, builds it with `build_model`, checks it with
+`render_model`, and the STL lands in `build/models/cube.stl`. The 3D-printing guidance is built
+into the server, so there is no separate skill to install.
+
+## Enabling and disabling the server in Claude Code
+
+The server treats the directory Claude Code runs in as the project, so models are read from and
+built into the repo you are working in.
+
+**In this repo:** `.mcp.json` registers it. Claude Code asks you to approve it on first start.
+
+**In your model repos:** register it once for your user, pointing at this checkout. Use
+`--project`, not `--directory`: `--directory` would change the working directory to print-agent
+itself.
+
+```bash
+claude mcp add --scope user print-agent -- uv run --project /path/to/print-agent print-agent serve
+```
+
+Use `--scope local` instead to enable it only for the repo you're in.
+
+**Check it:**
+
+```bash
+claude mcp list            # print-agent should show as connected
+```
+
+**Disable it for a while:** inside Claude Code, run `/mcp`, select `print-agent`, and choose
+disable. Choose enable to turn it back on.
+
+**Remove it:**
+
+```bash
+claude mcp remove print-agent --scope user    # the user-wide registration
+claude mcp reset-project-choices              # forget your approval of this repo's .mcp.json
+```
+
+Restart Claude Code after adding or removing the server, or after changing its tools.
 
 ## Model files
 
@@ -70,6 +107,7 @@ uv run pre-commit run --all-files   # ruff, ruff format, mypy, vulture
 src/print_agent/
   cli.py                     # click entry point (`serve`), logging setup
   server.py                  # MCPServer and its tools
+  design_guide.md            # 3D-printing guidance served by the design_guide tool
   tools/build123d_runner.py  # builds model files in a subprocess
   tools/harness.py           # subprocess entry point: exports `result` to STL and reports its geometry
   tools/render.py            # hidden-line views of a part as a PNG grid
