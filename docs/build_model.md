@@ -36,8 +36,8 @@ result = Box(EDGE, EDGE, EDGE) - Cylinder(radius=HOLE_DIAMETER / 2, height=EDGE)
   - for the CLI, the current directory.
 - **Execution:** a separate Python process runs the file with the server's environment, which has build123d installed. The working directory is the project root. Tracebacks point at the model file itself.
 - **Output:** `build/<relative path>.stl`. Parent folders are created, and an existing file is overwritten.
-  - The MCP tool returns the absolute STL path.
-  - The CLI prints the path.
+  - The MCP tool returns `{"stl": "<absolute STL path>", "report": {...}}`.
+  - The CLI prints the STL path on the first line, then the report in readable form.
 - **Errors**, which come back as a tool error or as CLI exit code 1 with the message:
   - a script exception, with its stderr and traceback;
   - a missing `result`;
@@ -45,8 +45,33 @@ result = Box(EDGE, EDGE, EDGE) - Cylinder(radius=HOLE_DIAMETER / 2, height=EDGE)
   - a run longer than 60 s, after which the script is killed;
   - an invalid path.
 
+## Geometry report
+Every successful build reports facts about `result`, a cheap first check against the design
+intent. Lengths are in millimetres, rounded to 3 decimals.
+
+| Field | Meaning |
+|---|---|
+| `bbox_min`, `bbox_max` | Bounding box corners, `[x, y, z]` |
+| `size` | Bounding box size, `[x, y, z]` |
+| `volume` | Volume in mm³ |
+| `solids` | Number of solids; a printable part is normally 1 |
+| `valid` | Whether the OCCT kernel considers the shape valid |
+| `on_build_plate` | Whether the lowest point is at z = 0 (within 1e-6 mm) |
+
+The report gives facts only. Design checks (overhangs, thin walls) come later.
+
+CLI form:
+```
+build/models/cube_with_hole.stl
+size      10.000 × 10.000 × 10.000 mm
+volume    785.130 mm³
+solids    1 (valid)
+on plate  no (min z = -5.000)
+```
+
+A `print()` in a model file goes to stderr, so it can't corrupt the report.
+
 ## Out of scope (later slices, see roadmap.md)
-- A geometry report.
 - Rendered views.
 - STEP export.
 - Design checks.

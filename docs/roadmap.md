@@ -45,7 +45,7 @@ well, an STL ready to import.
 ### 3. Verification tools (MCP)
 | Gap | Why |
 |---|---|
-| **Geometry report** in the build result: bbox, volume, solid count, `is_valid`, sitting on z=0 | A cheap first check that catches wrong scale or a broken boolean |
+| **Geometry report** *(done)* in the build result: bbox, volume, solid count, `is_valid`, sitting on z=0 | A cheap first check that catches wrong scale or a broken boolean |
 | **Rendered projections**: PNG views (iso, top, front, side) returned as MCP images | The agent can *see* the part. Options to compare: build123d `export_svg` (hidden-line) converted to PNG, or an offscreen mesh renderer |
 | **Design checks**: steep overhang faces, walls thinner than ~1.2 mm, a flat base on z=0 | Catches design problems that no slicer setting fixes |
 | **Section views** at a given plane | Inspect internal features such as holes and channels |
@@ -60,8 +60,8 @@ well, an STL ready to import.
 
 ## Proposed order (one slice at a time, each planned and tested)
 1. ~~**Models as files + CLI**: `build_model(path)`, `print-agent build FILE`, output layout, file conventions.~~ *(done)*
-2. **Geometry report** in the build result. *(next)*
-3. **Rendered projections** (pick the renderer in that slice's plan).
+2. ~~**Geometry report** in the build result.~~ *(done)*
+3. **Rendered projections** (pick the renderer in that slice's plan). *(next)*
 4. **3D-printing skill**: write it once there's enough tool surface to reference.
 5. **Packaging as a Claude Code plugin** (MCP + skill), tried in a fresh model repo.
 6. **Design checks**.

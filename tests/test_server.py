@@ -63,7 +63,11 @@ async def test_build_model_builds_model_file(
     result = await _call("build_model", {"path": "models/cube.py"})
 
     stl = tmp_path / "build" / "models" / "cube.stl"
-    assert result.structured_content == {"result": str(stl)}
+    content = result.structured_content
+    assert content is not None
+    assert content["stl"] == str(stl)
+    assert content["report"]["size"] == pytest.approx([10, 10, 10])
+    assert content["report"]["solids"] == 1
     assert stl.stat().st_size > 0
 
 

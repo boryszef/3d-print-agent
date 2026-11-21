@@ -9,6 +9,7 @@ from loguru import logger
 from print_agent.server import server
 from print_agent.tools.build123d_runner import (
     DEFAULT_TIMEOUT_S,
+    GeometryReport,
     RunnerSettings,
     ScriptError,
     build_model_file,
@@ -38,10 +39,25 @@ def serve() -> None:
 @main.command()
 @click.argument("model", type=click.Path(path_type=Path))
 def build(model: Path) -> None:
-    """Build MODEL (a .py file in the current project) into build/<path>.stl."""
+    """Build MODEL (a .py file in the current project) into build/<path>.stl and report it."""
     settings = RunnerSettings(project_root=Path.cwd(), timeout_s=DEFAULT_TIMEOUT_S)
     try:
-        stl = build_model_file(model, settings)
+        built = build_model_file(model, settings)
     except (ScriptError, ValueError) as error:
         raise click.ClickException(str(error)) from error
-    click.echo(stl)
+    click.echo(built.stl)
+    click.echo(_format_report(built.report))
+
+
+def _format_report(report: GeometryReport) -> str:
+    size = " × ".join(f"{value:.3f}" for value in report.size)
+    validity = "valid" if report.valid else "INVALID"
+    plate = "yes" if report.on_build_plate else f"no (min z = {report.bbox_min[2]:.3f})"
+    return "\n".join(
+        [
+            f"size      {size} mm",
+            f"volume    {report.volume:.3f} mm³",
+            f"solids    {report.solids} ({validity})",
+            f"on plate  {plate}",
+        ]
+    )

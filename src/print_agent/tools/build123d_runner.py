@@ -1,5 +1,6 @@
-"""Run build123d model files in a subprocess and export the part to STL."""
+"""Run build123d model files in a subprocess, export the part to STL and report its geometry."""
 
+import json
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -18,11 +19,33 @@ class RunnerSettings:
     timeout_s: float
 
 
+Vector = tuple[float, float, float]
+
+
+@dataclass(frozen=True)
+class GeometryReport:
+    """Facts about the built part; lengths in mm. See docs/build_model.md."""
+
+    bbox_min: Vector
+    bbox_max: Vector
+    size: Vector
+    volume: float
+    solids: int
+    valid: bool
+    on_build_plate: bool
+
+
+@dataclass(frozen=True)
+class BuildResult:
+    stl: Path
+    report: GeometryReport
+
+
 class ScriptError(Exception):
     """The model script failed; the message is meant for whoever fixes the model."""
 
 
-def build_model_file(model: Path, settings: RunnerSettings) -> Path:
+def build_model_file(model: Path, settings: RunnerSettings) -> BuildResult:
     root = settings.project_root.resolve()
     source = _validated_model_path(model, root)
     stl = root / BUILD_DIR / source.relative_to(root).with_suffix(".stl")
@@ -45,7 +68,28 @@ def build_model_file(model: Path, settings: RunnerSettings) -> Path:
         raise ScriptError(completed.stderr)
 
     logger.debug("Wrote {} ({} bytes)", stl, stl.stat().st_size)
-    return stl
+    return BuildResult(stl=stl, report=_parse_report(completed.stdout))
+
+
+def _parse_report(stdout: str) -> GeometryReport:
+    try:
+        data = json.loads(stdout)
+        return GeometryReport(
+            bbox_min=_vector(data["bbox_min"]),
+            bbox_max=_vector(data["bbox_max"]),
+            size=_vector(data["size"]),
+            volume=float(data["volume"]),
+            solids=int(data["solids"]),
+            valid=bool(data["valid"]),
+            on_build_plate=bool(data["on_build_plate"]),
+        )
+    except (ValueError, KeyError, TypeError) as error:
+        raise ScriptError(f"Malformed geometry report from the harness: {stdout!r}") from error
+
+
+def _vector(values: list[float]) -> Vector:
+    x, y, z = (float(value) for value in values)
+    return (x, y, z)
 
 
 def _validated_model_path(model: Path, root: Path) -> Path:

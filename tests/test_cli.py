@@ -23,7 +23,9 @@ def test_unknown_option_is_rejected() -> None:
 CUBE_CODE = "from build123d import Box\nresult = Box(10, 10, 10)\n"
 
 
-def test_build_writes_stl_and_prints_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_build_writes_stl_and_prints_path_and_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "models").mkdir()
     (tmp_path / "models" / "cube.py").write_text(CUBE_CODE)
@@ -32,7 +34,9 @@ def test_build_writes_stl_and_prints_path(tmp_path: Path, monkeypatch: pytest.Mo
 
     stl = tmp_path / "build" / "models" / "cube.stl"
     assert result.exit_code == 0
-    assert result.stdout.strip() == str(stl)
+    lines = result.stdout.splitlines()
+    assert lines[0] == str(stl)
+    assert any(line.startswith("size") and "10.000 × 10.000 × 10.000" in line for line in lines)
     assert stl.stat().st_size > 0
 
 

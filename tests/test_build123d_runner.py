@@ -22,7 +22,7 @@ def _write(root: Path, relative: str, code: str) -> Path:
 def test_model_in_subfolder_is_built_into_build_mirror(settings: RunnerSettings) -> None:
     _write(settings.project_root, "models/cube.py", CUBE_CODE)
 
-    stl = build_model_file(Path("models/cube.py"), settings)
+    stl = build_model_file(Path("models/cube.py"), settings).stl
 
     assert stl == settings.project_root / "build" / "models" / "cube.stl"
     assert stl.stat().st_size > 0
@@ -31,9 +31,55 @@ def test_model_in_subfolder_is_built_into_build_mirror(settings: RunnerSettings)
 def test_model_at_project_root_is_built_into_build(settings: RunnerSettings) -> None:
     _write(settings.project_root, "cube.py", CUBE_CODE)
 
-    stl = build_model_file(Path("cube.py"), settings)
+    stl = build_model_file(Path("cube.py"), settings).stl
 
     assert stl == settings.project_root / "build" / "cube.stl"
+
+
+def test_report_describes_centred_box(settings: RunnerSettings) -> None:
+    _write(settings.project_root, "box.py", "from build123d import Box\nresult = Box(10, 20, 30)\n")
+
+    report = build_model_file(Path("box.py"), settings).report
+
+    assert report.size == pytest.approx((10, 20, 30))
+    assert report.bbox_min == pytest.approx((-5, -10, -15))
+    assert report.bbox_max == pytest.approx((5, 10, 15))
+    assert report.volume == pytest.approx(6000)
+    assert report.solids == 1
+    assert report.valid
+    assert not report.on_build_plate
+
+
+def test_report_detects_part_on_build_plate(settings: RunnerSettings) -> None:
+    code = (
+        "from build123d import Align, Box\n"
+        "result = Box(10, 10, 10, align=(Align.CENTER, Align.CENTER, Align.MIN))\n"
+    )
+    _write(settings.project_root, "box.py", code)
+
+    report = build_model_file(Path("box.py"), settings).report
+
+    assert report.on_build_plate
+
+
+def test_report_counts_disjoint_solids(settings: RunnerSettings) -> None:
+    code = (
+        "from build123d import Box, Pos\n"
+        "result = Box(10, 10, 10) + Pos(20, 0, 0) * Box(10, 10, 10)\n"
+    )
+    _write(settings.project_root, "two.py", code)
+
+    report = build_model_file(Path("two.py"), settings).report
+
+    assert report.solids == 2
+
+
+def test_model_print_does_not_corrupt_report(settings: RunnerSettings) -> None:
+    _write(settings.project_root, "noisy.py", 'print("hello")\n' + CUBE_CODE)
+
+    report = build_model_file(Path("noisy.py"), settings).report
+
+    assert report.size == pytest.approx((10, 10, 10))
 
 
 def test_script_exception_is_reported_with_model_file(settings: RunnerSettings) -> None:
