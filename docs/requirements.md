@@ -17,7 +17,9 @@ with no API key and no API credits. The server currently has an `echo` smoke too
 | Modelling tool | `build_model(code, name)`: Claude writes build123d code that assigns `result`. The tool runs it in a subprocess (60 s timeout) and writes `output/<name>.stl`. See [build_model.md](build_model.md). |
 
 ## Open items for later slices
+See [roadmap.md](roadmap.md) for the full plan and order.
+
 - Geometry stats in the result: bounding box, volume, validity.
 - A PNG preview returned as an MCP image, so Claude can see the part.
 - STEP export.
-- Printability guidance in the server `instructions`: units in mm, minimum wall thickness, overhangs.
+- Printability guidance (units in mm, minimum wall thickness, overhangs), planned as a skill.
