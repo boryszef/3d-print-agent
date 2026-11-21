@@ -51,6 +51,7 @@ def build_model_file(model: Path, settings: RunnerSettings, render: bool = False
     source = _validated_model_path(model, root)
     stl = root / BUILD_DIR / source.relative_to(root).with_suffix(".stl")
     stl.parent.mkdir(parents=True, exist_ok=True)
+    _ignore_build_dir(root / BUILD_DIR)
     png = stl.with_suffix(".png") if render else None
     command = [sys.executable, "-m", _HARNESS_MODULE, str(source), str(stl)]
     if png is not None:
@@ -95,6 +96,13 @@ def _parse_report(stdout: str) -> GeometryReport:
 def _vector(values: list[float]) -> Vector:
     x, y, z = (float(value) for value in values)
     return (x, y, z)
+
+
+def _ignore_build_dir(build_dir: Path) -> None:
+    """Make build/ ignore itself, so a fresh model repo needs no .gitignore setup."""
+    gitignore = build_dir / ".gitignore"
+    if not gitignore.exists():
+        gitignore.write_text("*\n")
 
 
 def _validated_model_path(model: Path, root: Path) -> Path:

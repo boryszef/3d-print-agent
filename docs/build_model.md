@@ -38,6 +38,8 @@ result = Box(EDGE, EDGE, EDGE) - Cylinder(radius=HOLE_DIAMETER / 2, height=EDGE)
   - for the CLI, the current directory.
 - **Execution:** a separate Python process runs the file with the server's environment, which has build123d installed. The working directory is the project root. Tracebacks point at the model file itself.
 - **Output:** `build/<relative path>.stl`. Parent folders are created, and an existing file is overwritten.
+  - `build/` ignores itself: the first build writes `build/.gitignore` containing `*`, so a fresh
+    model repo needs no setup. An existing `build/.gitignore` is left alone.
   - The MCP tool returns `{"stl": "<absolute STL path>", "report": {...}}`.
   - The CLI prints the STL path on the first line, then the report in readable form.
 - **Errors**, which come back as a tool error or as CLI exit code 1 with the message:

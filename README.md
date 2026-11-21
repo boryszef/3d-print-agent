@@ -34,17 +34,26 @@ into the server, so there is no separate skill to install.
 The server treats the directory Claude Code runs in as the project, so models are read from and
 built into the repo you are working in.
 
-**In this repo:** `.mcp.json` registers it. Claude Code asks you to approve it on first start.
-
-**In your model repos:** register it once for your user, pointing at this checkout. Use
-`--project`, not `--directory`: `--directory` would change the working directory to print-agent
-itself.
+**Install the command** once, from this checkout. It gets its own environment with build123d,
+and `--editable` makes it follow the code here:
 
 ```bash
-claude mcp add --scope user print-agent -- uv run --project /path/to/print-agent print-agent serve
+uv tool install --editable /path/to/print-agent
+uv tool install --editable --reinstall /path/to/print-agent   # after dependency changes
+uv tool uninstall print-agent                                 # to remove it
+```
+
+**Register the server** for all your repos:
+
+```bash
+claude mcp add --scope user print-agent -- print-agent serve
 ```
 
 Use `--scope local` instead to enable it only for the repo you're in.
+
+**In this repo**, `.mcp.json` also registers it, through `uv run` on the live checkout, for
+development. Claude Code asks you to approve it on first start. A project-scoped server takes
+precedence over the user-scoped one with the same name.
 
 **Check it:**
 
@@ -64,6 +73,12 @@ claude mcp reset-project-choices              # forget your approval of this rep
 
 Restart Claude Code after adding or removing the server, or after changing its tools.
 
+## Model repos
+
+Any git repo works as a model repo: put model files in `models/`, ask Claude for a model, and
+rebuild by hand with `print-agent build models/<name>.py`. `build/` ignores itself (it contains
+its own `.gitignore`), so there is nothing to set up.
+
 ## Model files
 
 A model is a build123d Python file in your project, kept in git:
@@ -81,8 +96,8 @@ result = Box(SIZE, SIZE, SIZE)
 After editing it by hand, rebuild it yourself:
 
 ```bash
-uv run print-agent build models/cube.py   # writes build/models/cube.stl, prints a geometry report
-uv run print-agent render models/cube.py  # also draws iso/top/front/right views into build/models/cube.png
+print-agent build models/cube.py   # writes build/models/cube.stl, prints a geometry report
+print-agent render models/cube.py  # also draws iso/top/front/right views into build/models/cube.png
 ```
 
 See [docs/build_model.md](docs/build_model.md) for the conventions and rules.

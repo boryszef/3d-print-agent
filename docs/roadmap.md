@@ -31,7 +31,7 @@ This applies to the model file convention, the design guide and, later, paramete
 | **Build from a file**: `build_model(path)` reads a `.py` model file; outputs go next to it or into a git-ignored `build/` | Inline code is invisible to the user and to git. The file must be the shared source of truth |
 | **CLI `print-agent build FILE`** | The user can rebuild after a manual edit, without Claude |
 | **Model file conventions** *(done)*: parameters as constants at the top, `result` at the end, a docstring with intent, and the minimal-parameter rule | Readable, tweakable files for both sides |
-| **Use from other repos**: `claude mcp add --scope user` (see README), or a plugin if needed | Model repos are separate |
+| **Use from other repos** *(done)*: `uv tool install --editable` + `claude mcp add --scope user` (see README) | Model repos are separate |
 
 ### 2. Context for the agent
 | Gap | Why |
@@ -63,8 +63,8 @@ well, an STL ready to import.
 2. ~~**Geometry report** in the build result.~~ *(done)*
 3. ~~**Rendered projections**: hidden-line views via OCCT HLR.~~ *(done)*
 4. ~~**3D-printing guidance**: built into the MCP server (instructions + `design_guide` tool) instead of a separate skill.~~ *(done)*
-5. **Use from other repos**: `claude mcp add --scope user` (see README), tried in a fresh model repo; a plugin only if still needed. *(next)*
-6. **Design checks**.
+5. ~~**Use from other repos**: `uv tool install --editable` + `claude mcp add --scope user` (see README); `build/` ignores itself.~~ *(done)*
+6. **Design checks**. *(next)*
 7. **STEP export**, **model tests** template, **viewer/watch**, **parameter overrides**: as needed.
 
 Rationale: 1 makes the loop real. 2 and 3 give Claude eyes. 4 and 5 make it usable in real model

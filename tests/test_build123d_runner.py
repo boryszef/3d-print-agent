@@ -48,6 +48,23 @@ def test_build_without_render_makes_no_png(settings: RunnerSettings) -> None:
     assert not (settings.project_root / "build" / "models" / "cube.png").exists()
 
 
+def test_build_folder_ignores_itself(settings: RunnerSettings) -> None:
+    _write(settings.project_root, "cube.py", CUBE_CODE)
+
+    build_model_file(Path("cube.py"), settings)
+
+    assert (settings.project_root / "build" / ".gitignore").read_text() == "*\n"
+
+
+def test_existing_build_gitignore_is_kept(settings: RunnerSettings) -> None:
+    _write(settings.project_root, "cube.py", CUBE_CODE)
+    _write(settings.project_root, "build/.gitignore", "*.stl\n")
+
+    build_model_file(Path("cube.py"), settings)
+
+    assert (settings.project_root / "build" / ".gitignore").read_text() == "*.stl\n"
+
+
 def test_model_at_project_root_is_built_into_build(settings: RunnerSettings) -> None:
     _write(settings.project_root, "cube.py", CUBE_CODE)
 
