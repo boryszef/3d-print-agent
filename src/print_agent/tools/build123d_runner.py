@@ -1,49 +1,44 @@
-"""Run Claude-written build123d scripts in a subprocess and export the part to STL."""
+"""Run build123d model files in a subprocess and export the part to STL."""
 
-import re
 import subprocess
 import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 from loguru import logger
 
-_NAME_PATTERN = re.compile(r"[A-Za-z0-9_-]+")
+DEFAULT_TIMEOUT_S = 60.0
+BUILD_DIR = "build"
 _HARNESS_MODULE = "print_agent.tools.harness"
 
 
 @dataclass(frozen=True)
 class RunnerSettings:
-    output_dir: Path
+    project_root: Path
     timeout_s: float
 
 
 class ScriptError(Exception):
-    """The build123d script failed; the message is meant for Claude to act on."""
+    """The model script failed; the message is meant for whoever fixes the model."""
 
 
-def run_build123d(code: str, name: str, settings: RunnerSettings) -> Path:
-    if not _NAME_PATTERN.fullmatch(name):
-        raise ValueError(f"Invalid name {name!r}: use only letters, digits, '_' and '-'.")
+def build_model_file(model: Path, settings: RunnerSettings) -> Path:
+    root = settings.project_root.resolve()
+    source = _validated_model_path(model, root)
+    stl = root / BUILD_DIR / source.relative_to(root).with_suffix(".stl")
+    stl.parent.mkdir(parents=True, exist_ok=True)
 
-    logger.info("Building {}", name)
-    settings.output_dir.mkdir(parents=True, exist_ok=True)
-    stl = settings.output_dir / f"{name}.stl"
-
-    with tempfile.TemporaryDirectory() as workdir:
-        script = Path(workdir) / f"{name}.py"
-        script.write_text(code)
-        logger.debug("Script {}: {} bytes", script, len(code))
-        try:
-            completed = subprocess.run(
-                [sys.executable, "-m", _HARNESS_MODULE, str(script), str(stl)],
-                capture_output=True,
-                text=True,
-                timeout=settings.timeout_s,
-            )
-        except subprocess.TimeoutExpired as error:
-            raise ScriptError(f"Script timed out after {settings.timeout_s} s.") from error
+    logger.info("Building {}", source.relative_to(root))
+    try:
+        completed = subprocess.run(
+            [sys.executable, "-m", _HARNESS_MODULE, str(source), str(stl)],
+            capture_output=True,
+            text=True,
+            timeout=settings.timeout_s,
+            cwd=root,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise ScriptError(f"Script timed out after {settings.timeout_s} s.") from error
 
     logger.debug("Harness exit code: {}", completed.returncode)
     if completed.returncode != 0:
@@ -51,3 +46,14 @@ def run_build123d(code: str, name: str, settings: RunnerSettings) -> Path:
 
     logger.debug("Wrote {} ({} bytes)", stl, stl.stat().st_size)
     return stl
+
+
+def _validated_model_path(model: Path, root: Path) -> Path:
+    source = (root / model).resolve()
+    if not source.is_relative_to(root):
+        raise ValueError(f"{model} is outside the project ({root}).")
+    if source.suffix != ".py":
+        raise ValueError(f"{model} is not a .py file.")
+    if not source.is_file():
+        raise ValueError(f"{model} not found.")
+    return source

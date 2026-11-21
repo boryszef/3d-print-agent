@@ -53,19 +53,37 @@ async def test_build_model_tool_is_listed() -> None:
     assert "build_model" in {tool.name for tool in tools}
 
 
-async def test_build_model_writes_stl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_build_model_builds_model_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "cube.py").write_text(CUBE_CODE)
 
-    result = await _call("build_model", {"code": CUBE_CODE, "name": "cube"})
+    result = await _call("build_model", {"path": "models/cube.py"})
 
-    assert result.structured_content == {"result": str(tmp_path / "output" / "cube.stl")}
-    assert (tmp_path / "output" / "cube.stl").stat().st_size > 0
+    stl = tmp_path / "build" / "models" / "cube.stl"
+    assert result.structured_content == {"result": str(stl)}
+    assert stl.stat().st_size > 0
 
 
 async def test_build_model_reports_script_traceback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
+    (tmp_path / "broken.py").write_text("1 / 0\n")
 
     with pytest.raises(ToolError, match="ZeroDivisionError"):
-        await server.call_tool("build_model", {"code": "1 / 0\n", "name": "broken"})
+        await server.call_tool("build_model", {"path": "broken.py"})
+
+
+async def test_build_model_rejects_path_outside_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    (tmp_path / "outside.py").write_text(CUBE_CODE)
+    monkeypatch.chdir(project)
+
+    with pytest.raises(ToolError, match="outside the project"):
+        await server.call_tool("build_model", {"path": "../outside.py"})

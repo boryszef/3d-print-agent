@@ -18,7 +18,6 @@ wheels/
 .mypy_cache/
 
 # Generated models
-output/
 *.stl
 *.step
 

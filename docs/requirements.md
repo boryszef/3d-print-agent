@@ -4,7 +4,7 @@
 print-agent is a local MCP server that lets Claude Code design 3D-printable models with build123d.
 Claude Code runs the conversation and calls the server's tools. That works on a Claude Pro plan,
 with no API key and no API credits. The server currently has an `echo` smoke tool and
-`build_model`, which turns build123d code into an STL file.
+`build_model`, which builds a model file into an STL.
 
 ## Decisions
 | Area | Decision |
@@ -14,7 +14,7 @@ with no API key and no API credits. The server currently has an `echo` smoke too
 | Transport | stdio, started with `print-agent serve`. Logs go to stderr, because stdout carries the protocol. |
 | Host | Claude Code, registered through the project's `.mcp.json`. |
 | Smoke tool | `echo(text)` returns `text` unchanged, to confirm the connection works. |
-| Modelling tool | `build_model(code, name)`: Claude writes build123d code that assigns `result`. The tool runs it in a subprocess (60 s timeout) and writes `output/<name>.stl`. See [build_model.md](build_model.md). |
+| Modelling tool | `build_model(path)` and `print-agent build FILE` build a model `.py` file in the project (it assigns `result`) in a subprocess (60 s timeout) and write `build/<path>.stl`. See [build_model.md](build_model.md). |
 
 ## Open items for later slices
 See [roadmap.md](roadmap.md) for the full plan and order.

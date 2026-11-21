@@ -51,8 +51,8 @@ well, an STL ready to import.
 | **Parameter overrides** (`build FILE -p width=20`) | Variants without editing the file |
 
 ## Proposed order (one slice at a time, each planned and tested)
-1. **Models as files + CLI**: `build_model(path)`, `print-agent build FILE`, output layout, file conventions. *(next)*
-2. **Geometry report** in the build result.
+1. ~~**Models as files + CLI**: `build_model(path)`, `print-agent build FILE`, output layout, file conventions.~~ *(done)*
+2. **Geometry report** in the build result. *(next)*
 3. **Rendered projections** (pick the renderer in that slice's plan).
 4. **3D-printing skill**: write it once there's enough tool surface to reference.
 5. **Packaging as a Claude Code plugin** (MCP + skill), tried in a fresh model repo.

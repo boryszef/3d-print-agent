@@ -1,27 +1,51 @@
-# `build_model` tool requirements
+# Building models (`build_model` tool and `print-agent build`)
 
 ## Summary
-`build_model(code, name)` is the first build123d tool. Claude passes build123d Python code that
-assigns the finished part to `result`. The tool runs the code in a subprocess with a timeout and
-writes `output/<name>.stl`. If the script fails or times out, the tool fails with the script's
-error output so Claude can fix the code. This is the smallest slice that lets Claude Code produce a
-printable 1×1×1 cm cube.
+A model is a build123d Python file inside the project, for example `models/bracket.py`, kept in
+git. Claude builds it with the `build_model(path)` MCP tool, and the user builds it with
+`print-agent build models/bracket.py`. Both run the file in a subprocess with a 60 s timeout and
+write `build/models/bracket.stl`, mirroring the source path under a git-ignored `build/` folder.
+When the model fails, the error output, including the traceback, comes back so it can be fixed.
+
+## Model file convention
+```python
+"""Wall bracket for a 20 mm pipe."""      # what the part is for
+
+from build123d import *
+
+WIDTH = 30                                # parameters: UPPER_CASE constants, millimetres
+THICKNESS = 3
+
+...
+
+result = ...                              # the finished part, exported to STL
+```
+- Units are millimetres.
+- The file must assign the finished part to `result`.
+- Parameters go at the top, so they're easy to tweak by hand.
 
 ## Behaviour
-- **Inputs:**
-  - `code`: build123d Python source. Units are millimetres. It must assign the part to `result`.
-  - `name`: the output file name without extension. Only letters, digits, `_` and `-` are allowed. Anything else is rejected, which blocks path traversal.
-- **Execution:** the code runs in a separate Python process with the server's environment, which has build123d installed. A small harness loads the script, takes `result` and exports it with `build123d.export_stl`.
-- **Output:** `output/<name>.stl`, relative to the server's working directory (the repo root when launched from `.mcp.json`). An existing file with the same name is overwritten. The tool returns the absolute path.
-- **Errors:** each of these makes the tool fail with a message Claude sees:
-  - a script exception, reported with the script's stderr including the traceback;
+- **Input:** the path of a `.py` file, relative to the project root or absolute. It is rejected if:
+  - it resolves to a place outside the project root;
+  - it isn't a `.py` file;
+  - it doesn't exist.
+- **Project root:**
+  - for the MCP tool, the server's working directory, which is the repo Claude Code runs in;
+  - for the CLI, the current directory.
+- **Execution:** a separate Python process runs the file with the server's environment, which has build123d installed. The working directory is the project root. Tracebacks point at the model file itself.
+- **Output:** `build/<relative path>.stl`. Parent folders are created, and an existing file is overwritten.
+  - The MCP tool returns the absolute STL path.
+  - The CLI prints the path.
+- **Errors**, which come back as a tool error or as CLI exit code 1 with the message:
+  - a script exception, with its stderr and traceback;
   - a missing `result`;
   - a failed export;
-  - a run longer than 60 s, after which the script is killed.
+  - a run longer than 60 s, after which the script is killed;
+  - an invalid path.
 
-## Out of scope (later slices)
-- Bounding box, volume and validity stats.
-- A PNG preview.
+## Out of scope (later slices, see roadmap.md)
+- A geometry report.
+- Rendered views.
 - STEP export.
-- Printability guidance and checks.
-- Sandboxing beyond a separate process. Claude Code already asks before each tool call.
+- Design checks.
+- Parameter overrides.
