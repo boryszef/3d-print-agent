@@ -34,8 +34,10 @@ into the server, so there is no separate skill to install.
 The server treats the directory Claude Code runs in as the project, so models are read from and
 built into the repo you are working in.
 
-**Install the command** once, from this checkout. It gets its own environment with build123d,
-and `--editable` makes it follow the code here:
+### Install the command
+
+Install it once, from this checkout. It gets its own environment with build123d, and `--editable`
+makes it follow the code here:
 
 ```bash
 uv tool install --editable /path/to/print-agent
@@ -43,7 +45,9 @@ uv tool install --editable --reinstall /path/to/print-agent   # after dependency
 uv tool uninstall print-agent                                 # to remove it
 ```
 
-**Register the server** for all your repos:
+### Register the server
+
+To register it for all your repos:
 
 ```bash
 claude mcp add --scope user print-agent -- print-agent serve
@@ -51,20 +55,22 @@ claude mcp add --scope user print-agent -- print-agent serve
 
 Use `--scope local` instead to enable it only for the repo you're in.
 
-**In this repo**, `.mcp.json` also registers it, through `uv run` on the live checkout, for
-development. Claude Code asks you to approve it on first start. A project-scoped server takes
-precedence over the user-scoped one with the same name.
+In this repo, `.mcp.json` also registers the server for development, running it with `uv run` from
+the live checkout. Claude Code asks you to approve it on first start. A project-scoped server takes
+precedence over a user-scoped one with the same name.
 
-**Check it:**
+### Check it
 
 ```bash
 claude mcp list            # print-agent should show as connected
 ```
 
-**Disable it for a while:** inside Claude Code, run `/mcp`, select `print-agent`, and choose
-disable. Choose enable to turn it back on.
+### Disable it for a while
 
-**Remove it:**
+Inside Claude Code, run `/mcp`, select `print-agent`, and choose disable. Choose enable to turn it
+back on.
+
+### Remove it
 
 ```bash
 claude mcp remove print-agent --scope user    # the user-wide registration
