@@ -20,6 +20,7 @@ wheels/
 # Generated models
 *.stl
 *.step
+!examples/*.stl
 
 # Local Claude Code skills (symlink)
 .claude/skills

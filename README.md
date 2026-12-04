@@ -1,12 +1,12 @@
 # print-agent
 
 print-agent is a local MCP server that lets Claude Code design 3D-printable models with
-[build123d](https://github.com/gumyr/build123d). Claude Code runs the conversation, so a Claude Pro
-plan is enough. You don't need an API key.
+[build123d](https://github.com/gumyr/build123d). See [Examples](#examples) for models made this way.
 
-> Status: early. Tools: `echo` (connection check), `build_model` (model file → STL plus a geometry
-> report) and `render_model` (the same, plus hidden-line views as a PNG). See
-> [docs/requirements.md](docs/requirements.md) for the plan.
+> Tools: `echo` (connection check), `design_guide` (3D-printing guidance),
+> `build_model` (model file → STL plus a geometry report with design warnings) and `render_model`
+> (the same, plus hidden-line views as a PNG). See [docs/requirements.md](docs/requirements.md) and
+> [docs/roadmap.md](docs/roadmap.md) for the plan.
 
 ## Setup
 
@@ -28,6 +28,12 @@ Then ask Claude something like: *"Make a 1×1×1 cm cube in models/cube.py"*. Cl
 design guide (`design_guide`), writes the file, builds it with `build_model`, checks it with
 `render_model`, and the STL lands in `build/models/cube.stl`. The 3D-printing guidance is built
 into the server, so there is no separate skill to install.
+
+A drawing often says more than a description. Sketch the part by hand, or make a technical
+drawing with the key dimensions, then scan or photograph it. Paste the image into Claude Code, drag
+the file in, or give its path, for example: *"Model the bracket in @sketches/bracket.jpg as
+models/bracket.py"*. Claude reads the drawing, asks about anything unclear, and compares its
+rendered views with your sketch.
 
 ## Enabling and disabling the server in Claude Code
 
@@ -106,13 +112,32 @@ print-agent build models/cube.py   # writes build/models/cube.stl, prints a geom
 print-agent render models/cube.py  # also draws iso/top/front/right views into build/models/cube.png
 ```
 
-See [docs/build_model.md](docs/build_model.md) for the conventions and rules.
+See [docs/build_model.md](docs/build_model.md) for the conventions and rules, and
+[examples/](examples) for complete models that follow them.
 
 To run the server by hand, for example while debugging:
 
 ```bash
 uv run print-agent -v serve   # speaks MCP on stdin/stdout, logs to stderr
 ```
+
+## Examples
+
+[examples/](examples) holds finished models, each with its source, rendered views and STL:
+
+- Bottle mount ([source](examples/bottle_mount.py), [STL](examples/bottle_mount.stl)): a holder
+  for a pet drinking bottle, clamped to a square-mesh cage with two M5 screws. It prints
+  as two parts.
+
+  ![Bottle mount](examples/bottle_mount.png)
+
+- Paint stand ([source](examples/paint_stand.py), [STL](examples/paint_stand.stl)): a round
+  two-tier stand for 19 Vallejo dropper bottles. Trays stack, and M6 threaded rods through the
+  upper tier can hold a stack together.
+
+  ![Paint stand](examples/paint_stand.png)
+
+Rebuild one with `print-agent render examples/<name>.py`. The output lands in `build/examples/`.
 
 ## Development
 
@@ -131,7 +156,11 @@ src/print_agent/
   design_guide.md            # 3D-printing guidance served by the design_guide tool
   tools/build123d_runner.py  # builds model files in a subprocess
   tools/harness.py           # subprocess entry point: exports `result` to STL and reports its geometry
+  tools/checks.py            # design checks (overhangs, thin walls, bed contact) for the build report
   tools/render.py            # hidden-line views of a part as a PNG grid
 tests/
+examples/                    # finished models with their rendered views and STLs
+docs/build_model.md          # model file conventions and design checks
 docs/requirements.md
+docs/roadmap.md
 ```
