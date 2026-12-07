@@ -102,9 +102,26 @@ def test_report_carries_design_warnings(settings: RunnerSettings) -> None:
 
     report = build_model_file(Path("cup.py"), settings).report
 
+    assert report.valid is True
+    assert report.warnings is not None
     assert [warning.check for warning in report.warnings] == ["thin_wall"]
     assert isinstance(report.warnings[0], DesignWarning)
     assert "1.2 mm" in report.warnings[0].message
+
+
+def test_build_without_checks_reports_them_as_unknown(settings: RunnerSettings) -> None:
+    code = (
+        "from build123d import Align, Box, Pos\n"
+        "ON = (Align.CENTER, Align.CENTER, Align.MIN)\n"
+        "result = Box(20, 20, 20, align=ON) - Pos(0, 0, 1) * Box(18, 18, 20, align=ON)\n"
+    )
+    _write(settings.project_root, "cup.py", code)
+
+    report = build_model_file(Path("cup.py"), settings, checks=False).report
+
+    assert report.valid is None
+    assert report.warnings is None
+    assert report.solids == 1
 
 
 def test_report_detects_part_on_build_plate(settings: RunnerSettings) -> None:

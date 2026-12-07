@@ -73,3 +73,15 @@ def test_render_writes_png_and_prints_path(tmp_path: Path, monkeypatch: pytest.M
     assert result.exit_code == 0
     assert result.stdout.splitlines()[0] == str(png)
     assert png.stat().st_size > 0
+
+
+def test_build_without_checks_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "cube.py").write_text(CUBE_CODE)
+
+    result = CliRunner().invoke(main, ["build", "--no-checks", "cube.py"])
+
+    assert result.exit_code == 0
+    lines = result.stdout.splitlines()
+    assert "solids    1 (validity not checked)" in lines
+    assert "warnings  not checked" in lines

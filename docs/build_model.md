@@ -3,7 +3,7 @@
 ## Summary
 A model is a build123d Python file inside the project, for example `models/bracket.py`, kept in
 git. Claude builds it with the `build_model(path)` MCP tool, and the user builds it with
-`print-agent build models/bracket.py`. Both run the file in a subprocess with a 60 s timeout and
+`print-agent build models/bracket.py`. Both run the file in a subprocess with a 180 s timeout and
 write `build/models/bracket.stl`, mirroring the source path under a git-ignored `build/` folder.
 When the model fails, the error output, including the traceback, comes back so it can be fixed.
 `render_model(path)` and `print-agent render` do the same build and also draw hidden-line views
@@ -46,7 +46,7 @@ result = Box(EDGE, EDGE, EDGE) - Cylinder(radius=HOLE_DIAMETER / 2, height=EDGE)
   - a script exception, with its stderr and traceback;
   - a missing `result`;
   - a failed export;
-  - a run longer than 60 s, after which the script is killed;
+  - a run longer than 180 s, after which the script is killed;
   - an invalid path.
 
 ## Geometry report
@@ -59,9 +59,9 @@ intent. Lengths are in millimetres, rounded to 3 decimals.
 | `size` | Bounding box size, `[x, y, z]` |
 | `volume` | Volume in mm³ |
 | `solids` | Number of solids; a printable part is normally 1 |
-| `valid` | Whether the OCCT kernel considers the shape valid |
+| `valid` | Whether the OCCT kernel considers the shape valid; `null` when checks are skipped |
 | `on_build_plate` | Whether the lowest point is at z = 0 (within 1e-6 mm) |
-| `warnings` | Design check findings, see below; empty when nothing was found |
+| `warnings` | Design check findings, see below; empty when nothing was found, `null` when checks are skipped |
 
 CLI form:
 ```
@@ -76,8 +76,8 @@ warnings  none
 A `print()` in a model file goes to stderr, so it can't corrupt the report.
 
 ## Design checks
-Every build checks the printability rules from the design guide and reports what it finds as
-`warnings`. Each warning is `{"check": ..., "message": ..., "location": [x, y, z] | null}`; the
+Every build, unless the checks are skipped (see below), checks the printability rules from the
+design guide and reports what it finds as `warnings`. Each warning is `{"check": ..., "message": ..., "location": [x, y, z] | null}`; the
 message is written for whoever fixes the model. Warnings are advice, not errors: the STL is still
 written, because some findings are deliberate (for example a horizontal hole the guide says to
 accept).
@@ -87,6 +87,11 @@ accept).
 | `overhang` | Faces above the part's lowest level face down more than 45° from vertical. A 45° chamfer passes. The message gives the overhanging area and its z range; the location is the centre of the largest such face. |
 | `thin_wall` | A wall is thinner than 1.2 mm, measured from points inside each face along the inward normal to the opposite side. The message gives the thinnest wall; the location is where it was measured. |
 | `bed_contact` | Flat faces at the part's lowest level cover less than 1 % of the footprint (bounding box X × Y): the part stands on an edge or a point. |
+
+On a very detailed part, such as a wall with a brick texture of tens of thousands of faces, the
+validity check and the design checks can run for many minutes. `checks=false` (MCP, on
+`build_model` and `render_model`) or `--no-checks` (CLI) skips both: `valid` and `warnings` are
+then `null`, and the CLI prints `validity not checked` and `warnings  not checked`.
 
 The checks measure from the part's lowest point, so a part that isn't on the plate gets only
 `on_build_plate: false`, not extra warnings.

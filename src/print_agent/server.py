@@ -43,9 +43,9 @@ class GeometryReportDict(TypedDict):
     size: list[float]
     volume: float
     solids: int
-    valid: bool
+    valid: bool | None
     on_build_plate: bool
-    warnings: list[DesignWarningDict]
+    warnings: list[DesignWarningDict] | None
 
 
 class BuildModelResult(TypedDict):
@@ -73,7 +73,7 @@ def design_guide() -> str:
 
 
 @server.tool()
-def build_model(path: str) -> BuildModelResult:
+def build_model(path: str, checks: bool = True) -> BuildModelResult:
     """Build a model file and export the part to build/<path>.stl.
 
     Write the model file first (see design_guide), then pass its path relative to the project
@@ -83,15 +83,17 @@ def build_model(path: str) -> BuildModelResult:
     solids, valid, on_build_plate and warnings. Check it: the size matches the intent, there is
     one valid solid, and on_build_plate is true (the part rests on z=0). Warnings are design
     check findings (overhang, thin_wall, bed_contact): fix them, or tell the user why one is
-    acceptable. If the model fails or runs
-    longer than 60 s, the error output is returned instead, so the file can be fixed and rebuilt.
+    acceptable. checks=false skips the validity and design checks (valid and warnings are then
+    null): use it only for a detailed part, such as a brick texture, whose checks run for
+    minutes, and say that the part was not checked. If the model fails or runs
+    longer than 180 s, the error output is returned instead, so the file can be fixed and rebuilt.
     """
-    built = _build(path, render=False)
+    built = _build(path, render=False, checks=checks)
     return {"stl": str(built.stl), "report": _report_dict(built.report)}
 
 
 @server.tool()
-def render_model(path: str) -> list[Image | str]:
+def render_model(path: str, checks: bool = True) -> list[Image | str]:
     """Build a model file like build_model and return hidden-line views of the part.
 
     Use it to see the part: after build_model's report looks right, or whenever shape,
@@ -100,8 +102,9 @@ def render_model(path: str) -> list[Image | str]:
     +X right, +Y up), front (bottom-left, from -Y: +X right, +Z up), right (bottom-right,
     from +X: +Y right, +Z up). Black lines are visible edges, light grey lines hidden edges.
     A scale bar is in the bottom-right corner. The text part has the paths and the report.
+    checks works as in build_model.
     """
-    built = _build(path, render=True)
+    built = _build(path, render=True, checks=checks)
     assert built.png is not None
     summary = {
         "stl": str(built.stl),
@@ -111,11 +114,11 @@ def render_model(path: str) -> list[Image | str]:
     return [Image(data=built.png.read_bytes(), format="png"), json.dumps(summary)]
 
 
-def _build(path: str, render: bool) -> BuildResult:
+def _build(path: str, render: bool, checks: bool) -> BuildResult:
     settings = RunnerSettings(project_root=Path.cwd(), timeout_s=DEFAULT_TIMEOUT_S)
     # The SDK hides messages of other exceptions; these are meant for Claude to read.
     try:
-        return build_model_file(Path(path), settings, render=render)
+        return build_model_file(Path(path), settings, render=render, checks=checks)
     except (ScriptError, ValueError) as error:
         raise ToolError(str(error)) from error
 
@@ -129,7 +132,9 @@ def _report_dict(report: GeometryReport) -> GeometryReportDict:
         "solids": report.solids,
         "valid": report.valid,
         "on_build_plate": report.on_build_plate,
-        "warnings": [
+        "warnings": None
+        if report.warnings is None
+        else [
             {
                 "check": warning.check,
                 "message": warning.message,

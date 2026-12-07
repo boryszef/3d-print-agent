@@ -37,35 +37,44 @@ def serve() -> None:
     server.run("stdio")
 
 
+_NO_CHECKS = click.option(
+    "--no-checks",
+    is_flag=True,
+    help="Skip the validity and design checks, which can take minutes on a detailed part.",
+)
+
+
 @main.command()
 @click.argument("model", type=click.Path(path_type=Path))
-def build(model: Path) -> None:
+@_NO_CHECKS
+def build(model: Path, no_checks: bool) -> None:
     """Build MODEL (a .py file in the current project) into build/<path>.stl and report it."""
-    built = _build(model, render=False)
+    built = _build(model, render=False, checks=not no_checks)
     click.echo(built.stl)
     click.echo(_format_report(built.report))
 
 
 @main.command()
 @click.argument("model", type=click.Path(path_type=Path))
-def render(model: Path) -> None:
+@_NO_CHECKS
+def render(model: Path, no_checks: bool) -> None:
     """Build MODEL and draw hidden-line views into build/<path>.png."""
-    built = _build(model, render=True)
+    built = _build(model, render=True, checks=not no_checks)
     click.echo(built.png)
     click.echo(_format_report(built.report))
 
 
-def _build(model: Path, render: bool) -> BuildResult:
+def _build(model: Path, render: bool, checks: bool) -> BuildResult:
     settings = RunnerSettings(project_root=Path.cwd(), timeout_s=DEFAULT_TIMEOUT_S)
     try:
-        return build_model_file(model, settings, render=render)
+        return build_model_file(model, settings, render=render, checks=checks)
     except (ScriptError, ValueError) as error:
         raise click.ClickException(str(error)) from error
 
 
 def _format_report(report: GeometryReport) -> str:
     size = " × ".join(f"{value:.3f}" for value in report.size)
-    validity = "valid" if report.valid else "INVALID"
+    validity = {True: "valid", False: "INVALID", None: "validity not checked"}[report.valid]
     plate = "yes" if report.on_build_plate else f"no (min z = {report.bbox_min[2]:.3f})"
     return "\n".join(
         [
@@ -79,6 +88,8 @@ def _format_report(report: GeometryReport) -> str:
 
 
 def _format_warnings(report: GeometryReport) -> list[str]:
+    if report.warnings is None:
+        return ["warnings  not checked"]
     if not report.warnings:
         return ["warnings  none"]
     lines = [f"{warning.check}: {warning.message}" for warning in report.warnings]
