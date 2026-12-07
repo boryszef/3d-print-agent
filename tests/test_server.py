@@ -140,3 +140,17 @@ async def test_design_guide_returns_the_guide() -> None:
 def test_instructions_carry_the_core_rules() -> None:
     for phrase in ("design_guide", "z = 0", "render_model", "result", "slicer"):
         assert phrase in INSTRUCTIONS
+
+
+async def test_build_model_without_checks_returns_null_checks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "cube.py").write_text(CUBE_CODE)
+
+    result = await _call("build_model", {"path": "cube.py", "checks": False})
+
+    assert result.structured_content is not None
+    report = result.structured_content["report"]
+    assert report["valid"] is None
+    assert report["warnings"] is None

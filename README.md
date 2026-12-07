@@ -110,7 +110,11 @@ After editing it by hand, rebuild it yourself:
 ```bash
 print-agent build models/cube.py   # writes build/models/cube.stl, prints a geometry report
 print-agent render models/cube.py  # also draws iso/top/front/right views into build/models/cube.png
+print-agent build --no-checks models/wall.py  # skips the slow validity and design checks
 ```
+
+A build times out after 180 s. On a very detailed part, such as a brick texture, the validity and
+design checks alone can take minutes; `--no-checks` skips them.
 
 See [docs/build_model.md](docs/build_model.md) for the conventions and rules, and
 [examples/](examples) for complete models that follow them.

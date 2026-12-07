@@ -5,10 +5,11 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from loguru import logger
 
-DEFAULT_TIMEOUT_S = 60.0
+DEFAULT_TIMEOUT_S = 180.0
 BUILD_DIR = "build"
 _HARNESS_MODULE = "print_agent.tools.harness"
 
@@ -40,9 +41,9 @@ class GeometryReport:
     size: Vector
     volume: float
     solids: int
-    valid: bool
+    valid: bool | None  # None when the build skipped the checks
     on_build_plate: bool
-    warnings: tuple[DesignWarning, ...]
+    warnings: tuple[DesignWarning, ...] | None  # None when the build skipped the checks
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,9 @@ class ScriptError(Exception):
     """The model script failed; the message is meant for whoever fixes the model."""
 
 
-def build_model_file(model: Path, settings: RunnerSettings, render: bool = False) -> BuildResult:
+def build_model_file(
+    model: Path, settings: RunnerSettings, render: bool = False, checks: bool = True
+) -> BuildResult:
     root = settings.project_root.resolve()
     source = _validated_model_path(model, root)
     stl = root / BUILD_DIR / source.relative_to(root).with_suffix(".stl")
@@ -66,6 +69,8 @@ def build_model_file(model: Path, settings: RunnerSettings, render: bool = False
     command = [sys.executable, "-m", _HARNESS_MODULE, str(source), str(stl)]
     if png is not None:
         command += ["--png", str(png)]
+    if not checks:
+        command.append("--no-checks")
 
     logger.info("Building {}", source.relative_to(root))
     try:
@@ -96,19 +101,23 @@ def _parse_report(stdout: str) -> GeometryReport:
             size=_vector(data["size"]),
             volume=float(data["volume"]),
             solids=int(data["solids"]),
-            valid=bool(data["valid"]),
+            valid=None if data["valid"] is None else bool(data["valid"]),
             on_build_plate=bool(data["on_build_plate"]),
-            warnings=tuple(
-                DesignWarning(
-                    check=str(item["check"]),
-                    message=str(item["message"]),
-                    location=None if item["location"] is None else _vector(item["location"]),
-                )
-                for item in data["warnings"]
-            ),
+            warnings=None if data["warnings"] is None else _warnings(data["warnings"]),
         )
     except (ValueError, KeyError, TypeError) as error:
         raise ScriptError(f"Malformed geometry report from the harness: {stdout!r}") from error
+
+
+def _warnings(items: list[dict[str, Any]]) -> tuple[DesignWarning, ...]:
+    return tuple(
+        DesignWarning(
+            check=str(item["check"]),
+            message=str(item["message"]),
+            location=None if item["location"] is None else _vector(item["location"]),
+        )
+        for item in items
+    )
 
 
 def _vector(values: list[float]) -> Vector:

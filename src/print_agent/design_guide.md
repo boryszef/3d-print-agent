@@ -17,6 +17,9 @@ in the slicer, never in the model.
    Black lines are visible edges, grey lines hidden ones.
 4. Fix and repeat. The user may also edit the file by hand and rebuild with `print-agent build`;
    read the file again before changing it.
+5. A very detailed part, such as a surface texture with tens of thousands of faces, can take
+   minutes to check. Build it with `checks=false` only then: `valid` and `warnings` come back
+   `null`, so tell the user the part was not checked.
 
 ## Model file convention
 - A docstring stating what the part is for.
